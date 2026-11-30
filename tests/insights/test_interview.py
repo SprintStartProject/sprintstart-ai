@@ -4,7 +4,7 @@ import pytest
 
 from corpus.ids import ProjectKey
 from corpus.types import RetrievalFilters, ScoredChunk
-from insights import interview
+from insights import records_check
 from insights.interview import InterviewLimits, InterviewRequest, plan_interview
 from insights.interview_components import RiskFile
 from insights.interview_prompts import Coverage, QuestionType
@@ -57,7 +57,7 @@ def searches(monkeypatch: pytest.MonkeyPatch) -> list[RetrievalFilters | None]:
         seen.append(filters)
         return [ScoredChunk("c1", "a1", "auth.md", "Login retries thrice.", 0.9)]
 
-    monkeypatch.setattr(interview, "retrieve", fake_retrieve)
+    monkeypatch.setattr(records_check, "retrieve", fake_retrieve)
     return seen
 
 

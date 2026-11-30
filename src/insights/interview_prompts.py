@@ -7,6 +7,7 @@ plan instead of breaking it.
 """
 
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Annotated
@@ -85,7 +86,10 @@ _JUDGE_RULES = (
     "You check whether a project's records already answer interview questions. For "
     "each question you get excerpts from the project's documents and code. Judge "
     "only from the excerpts: 'answered' when they state the full answer, 'partial' "
-    "when they state part of it, 'open' otherwise. Do not use your own knowledge. "
+    "when they state part of it, 'open' otherwise. A question asking why something "
+    "is so is answered only by an excerpt that states the reason; an excerpt that "
+    "merely shows the code, the value or the file is not an answer. Do not use your "
+    "own knowledge. "
     "For answered or partial give the answer in one or two sentences and the "
     "filenames it comes from. Return STRICT JSON only: "
     '{"verdicts": [{"index": int, "coverage": "answered"|"partial"|"open", '
@@ -121,13 +125,13 @@ def generate_prompt(
 
 
 def judge_prompt(
-    questions: list[DraftQuestion], evidence: list[list[Excerpt]]
+    questions: Sequence[str], evidence: list[list[Excerpt]]
 ) -> list[Message]:
     """Asks whether each question is answered by its own excerpts."""
     blocks: list[str] = []
     for index, (question, excerpts) in enumerate(zip(questions, evidence, strict=True)):
         found = "\n".join(f"[{e.filename}] {e.text}" for e in excerpts) or "(none)"
-        blocks.append(f"Question {index}: {question.text}\nExcerpts:\n{found}")
+        blocks.append(f"Question {index}: {question}\nExcerpts:\n{found}")
     return [
         Message(role="system", content=_JUDGE_RULES),
         Message(role="user", content="\n\n".join(blocks)),

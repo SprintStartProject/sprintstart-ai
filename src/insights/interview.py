@@ -33,23 +33,18 @@ from insights.interview_components import (
 from insights.interview_prompts import (
     Coverage,
     DraftQuestion,
-    Excerpt,
     QuestionType,
     Verdict,
     generate_prompt,
-    judge_prompt,
     parse_questions,
-    parse_verdicts,
 )
+from insights.records_check import RecordQuery, Records, check_records
 from llm.base import LLMClient
-from rag.retriever import retrieve
 from store.base import VectorStore
 
 logger = logging.getLogger(__name__)
 
 _CONTEXT_TOP_K = 6
-_EVIDENCE_TOP_K = 4
-_EXCERPT_CHARS = 600
 _PARTIAL_FACTOR = 0.5
 
 
@@ -90,9 +85,7 @@ class InterviewPlan:
 
 @dataclass(frozen=True)
 class _Run:
-    llm: LLMClient
-    store: VectorStore
-    filters: RetrievalFilters
+    records: Records
     limits: InterviewLimits
 
 
@@ -100,7 +93,8 @@ def plan_interview(
     llm: LLMClient, store: VectorStore, request: InterviewRequest
 ) -> InterviewPlan:
     """The questions to ask the leaver, most urgent first."""
-    run = _Run(llm, store, RetrievalFilters(project_id=request.project), request.limits)
+    records = Records(llm, store, RetrievalFilters(project_id=request.project))
+    run = _Run(records, request.limits)
     components = components_of(
         request.files, request.limits.max_components, request.limits.max_files
     )
@@ -115,38 +109,24 @@ def _plan_component(run: _Run, component: Component) -> list[InterviewQuestion]:
     drafts = _draft(run, component)
     if not drafts:
         return []
-    verdicts = _judge(run, drafts)
+    queries = [RecordQuery(draft.text) for draft in drafts]
+    verdicts = check_records(run.records, queries)
     return [
         _question(component, draft, verdict)
         for draft, verdict in zip(drafts, verdicts, strict=True)
     ]
 
 
-def _excerpts(run: _Run, query: str, top_k: int) -> list[Excerpt]:
-    chunks = retrieve(query, run.llm, run.store, top_k=top_k, filters=run.filters)
-    return [Excerpt(c.filename, c.text[:_EXCERPT_CHARS]) for c in chunks]
-
-
 def _draft(run: _Run, component: Component) -> list[DraftQuestion]:
     query = " ".join(file.path for file in component.files)
-    context = _excerpts(run, query, _CONTEXT_TOP_K)
+    context = run.records.excerpts(query, _CONTEXT_TOP_K)
     prompt = generate_prompt(component, context, run.limits.per_component)
-    raw = run.llm.generate(prompt)
+    raw = run.records.llm.generate(prompt)
     try:
         return parse_questions(raw, component, run.limits.per_component)
     except ValueError as exc:
         logger.warning("No interview questions for %s: %s", component.name, exc)
         return []
-
-
-def _judge(run: _Run, drafts: list[DraftQuestion]) -> list[Verdict]:
-    evidence = [_excerpts(run, draft.text, _EVIDENCE_TOP_K) for draft in drafts]
-    raw = run.llm.generate(judge_prompt(drafts, evidence))
-    try:
-        return parse_verdicts(raw, len(drafts))
-    except ValueError as exc:
-        logger.warning("Interview questions left unjudged: %s", exc)
-        return [Verdict(Coverage.OPEN, None, ()) for _ in drafts]
 
 
 def _question(
