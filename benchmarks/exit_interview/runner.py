@@ -12,6 +12,7 @@ and judgments land in ``--out`` (default ``benchmarks/exit_interview/runs``).
 import argparse
 import json
 import logging
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -19,7 +20,11 @@ from dotenv import load_dotenv
 
 from api.dependencies import get_llm
 from benchmarks.exit_interview import backend
+from benchmarks.exit_interview.agent_design import AgentInterview
+from benchmarks.exit_interview.agent_tools import InterviewTools, ToolSources
+from benchmarks.exit_interview.ai_service import AiService
 from benchmarks.exit_interview.catalog import (
+    PROJECT,
     PersonaKey,
     facts_held_by,
     load_facts,
@@ -34,6 +39,7 @@ from benchmarks.exit_interview.transcript import Transcript, save
 from llm.base import LLMClient
 
 PLAN_LIMIT = 12
+RISK_LIMIT = 200
 
 
 @dataclass(frozen=True)
@@ -71,11 +77,33 @@ def parse_args(argv: list[str] | None = None) -> RunConfig:
 
 
 def design_for(config: RunConfig, llm: LLMClient) -> Design:
-    """The design under test, wired to the backend."""
+    """The design under test, wired to the backend and the AI service."""
     settings = backend.BackendSettings.from_env()
     email = load_personas()[config.persona].email
+    if config.design is DesignName.B2:
+        ai = AiService.from_env()
+        sources = tool_sources(settings, ai, email)
+        return AgentInterview(
+            llm, ai.interview_prompt(), lambda: InterviewTools(sources)
+        )
     return FixedQuestionList(
         lambda: backend.interview_plan(settings, email, PLAN_LIMIT).questions
+    )
+
+
+def tool_sources(
+    settings: backend.BackendSettings, ai: AiService, email: str
+) -> ToolSources:
+    """The agent's tools, answered by the backend, the AI service and the project."""
+    repo = os.getenv("BENCH_REPO_URL", "https://github.com/payments-bench/payments")
+    return ToolSources(
+        risk=lambda: backend.risk_map(settings, email, RISK_LIMIT).files,
+        probes=lambda files: ai.post("knowledge-probes", {"files": files})["probes"],
+        records=lambda items: ai.post(
+            "records-check", {"projectId": settings.project, "items": items}
+        )["verdicts"],
+        read_file=lambda path: (PROJECT / path).read_text(encoding="utf-8"),
+        link=lambda path, line: f"{repo}/blob/main/{path}#L{line}",
     )
 
 
