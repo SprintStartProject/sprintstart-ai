@@ -11,6 +11,7 @@ and judgments land in ``--out`` (default ``benchmarks/exit_interview/runs``).
 
 import argparse
 import json
+import logging
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -135,6 +136,8 @@ def judge_and_save(transcript: Transcript, judge: Judge, out: Path) -> list[Judg
 
 def main(argv: list[str] | None = None) -> None:
     """Runs, judges and scores, then prints the table."""
+    logging.basicConfig(level=logging.INFO, format="%(name)s: %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     load_dotenv()
     config = parse_args(argv)
     llm = RetryingLLM(get_llm())

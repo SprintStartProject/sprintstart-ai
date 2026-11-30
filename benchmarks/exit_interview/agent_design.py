@@ -2,10 +2,11 @@
 
 The model's questions are put to the simulated leaver; its tool calls are answered
 by :class:`InterviewTools`. A message that asks nothing ("Recording that now.") gets
-a nod and is not counted as a question; two in a row end the interview. An answer the
+a nod and is not counted as a question; three in a row end the interview. An answer the
 model records belongs to the turn just before it, where the person confirmed it.
 """
 
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -16,8 +17,9 @@ from llm.base import LLMClient, Message, ToolCall
 
 OPENING = "Hi, I'm ready for the handover interview. I have about an hour."
 STEPS_PER_QUESTION = 4
-NOD = "Go on."
-WRAP_UP = 2
+NOD = "Sure. What's your next question?"
+WRAP_UP = 3
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -60,6 +62,7 @@ class _Conversation:
 
     def statement_round(self, text: str) -> None:
         """A message that asks nothing: the leaver nods, and no question is counted."""
+        logger.info("Agent statement: %.200s", text)
         self.messages.append({"role": "assistant", "content": text})
         self.messages.append({"role": "user", "content": NOD})
 

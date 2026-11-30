@@ -157,12 +157,13 @@ def test_the_agent_stops_at_the_budget() -> None:
     assert len(turns) == 3
 
 
-def test_one_statement_gets_a_nod_and_two_end_the_interview() -> None:
+def test_one_statement_gets_a_nod_and_three_end_the_interview() -> None:
     script = Script(
         [
             ChatResult(text="Recording that now."),
             ChatResult(text="Next: why 37?"),
             ChatResult(text="That's all."),
+            ChatResult(text="Here is the summary."),
             ChatResult(text="Thanks for your time."),
             ChatResult(text="Never asked?"),
         ]
