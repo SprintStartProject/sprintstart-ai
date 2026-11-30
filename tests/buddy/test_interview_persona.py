@@ -11,6 +11,16 @@ def test_the_prompt_names_every_tool_it_relies_on() -> None:
         assert f"`{tool.value}`" in prompt
 
 
+def test_identity_steps_and_rules_are_separate_paragraphs() -> None:
+    paragraphs = interview_prompt().split("\n\n")
+
+    assert [p.splitlines()[0][:20] for p in paragraphs] == [
+        "You are interviewing",
+        "How you work:",
+        "Rules:",
+    ]
+
+
 def test_records_are_checked_before_asking_and_answers_confirmed_before_saving() -> (
     None
 ):
