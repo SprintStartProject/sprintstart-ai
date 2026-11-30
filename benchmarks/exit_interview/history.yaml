@@ -1,0 +1,172 @@
+# Scripted git history of the benchmark project.
+#
+# Each file grows in steps: a step commits the first `share` of the file's final lines
+# (rounded up), so `git blame` credits each part to the person who "wrote" it.
+# Steps of the same author on the same day become one commit.
+# `extra` commits replace one file's content for a while (an experiment that was reverted).
+
+authors:
+  hiro: {name: Hiro Tanaka, email: hiro.tanaka@payments-bench.example}
+  mara: {name: Mara Kovač, email: mara.kovac@payments-bench.example}
+  jonas: {name: Jonas Weber, email: jonas.weber@payments-bench.example}
+  pia: {name: Pia Schulz, email: pia.schulz@payments-bench.example}
+  felix: {name: Felix Brandt, email: felix.brandt@payments-bench.example}
+
+files:
+  settings.gradle.kts:
+    - [hiro, 2023-09-04, 1.0, "Set up the payments service"]
+  build.gradle.kts:
+    - [hiro, 2023-09-04, 0.6, "Set up the payments service"]
+    - [jonas, 2024-04-15, 1.0, "Pin Spring Boot and Kotlin versions"]
+  docker-compose.yml:
+    - [jonas, 2023-09-11, 1.0, "Add local Postgres"]
+  README.md:
+    - [hiro, 2023-09-04, 0.4, "Set up the payments service"]
+    - [pia, 2024-02-20, 0.8, "Explain the modules in the README"]
+    - [jonas, 2025-03-03, 1.0, "Link the docs from the README"]
+  RELEASING.md:
+    - [jonas, 2024-05-06, 1.0, "Document the release process"]
+  common/src/main/kotlin/bench/payments/common/Money.kt:
+    - [hiro, 2023-09-05, 0.5, "Add Money"]
+    - [hiro, 2024-01-22, 0.9, "fix"]
+    - [mara, 2024-08-19, 1.0, "Add unary minus to Money"]
+  common/src/main/kotlin/bench/payments/common/Currency.kt:
+    - [hiro, 2023-09-05, 0.7, "Add Money"]
+    - [felix, 2023-11-13, 1.0, "Support CHF, GBP and USD"]
+  common/src/main/kotlin/bench/payments/common/Ids.kt:
+    - [hiro, 2023-09-05, 1.0, "Add Money"]
+  api/src/main/kotlin/bench/payments/payments/Payment.kt:
+    - [hiro, 2023-09-12, 0.7, "Add the payment model"]
+    - [mara, 2024-03-04, 1.0, "Track refunded amounts on payments"]
+  api/src/main/kotlin/bench/payments/payments/PaymentRepository.kt:
+    - [hiro, 2023-09-12, 0.8, "Add the payment model"]
+    - [mara, 2024-03-04, 1.0, "Track refunded amounts on payments"]
+  api/src/main/kotlin/bench/payments/api/PaymentController.kt:
+    - [hiro, 2023-09-18, 0.6, "Create payments through the API"]
+    - [mara, 2024-06-10, 0.85, "PAY-61 Answer legacy clients"]
+    - [mara, 2025-04-14, 1.0, "Return 410 for archived payments"]
+  api/src/main/kotlin/bench/payments/api/IdempotencyFilter.kt:
+    - [hiro, 2023-10-02, 0.7, "PAY-12 Idempotency keys"]
+    - [hiro, 2024-07-08, 1.0, "change retention"]
+  api/src/main/kotlin/bench/payments/api/RetryPolicy.kt:
+    - [hiro, 2023-10-09, 1.0, "PAY-14 Retry calls to Paynova"]
+  api/src/main/kotlin/bench/payments/paynova/PaynovaClient.kt:
+    - [hiro, 2023-09-25, 0.6, "Talk to Paynova"]
+    - [hiro, 2023-10-09, 0.8, "PAY-14 Retry calls to Paynova"]
+    - [hiro, 2026-09-14, 1.0, "Submit settlements to Paynova in chunks"]
+  api/src/main/kotlin/bench/payments/paynova/PaynovaV1Client.kt:
+    - [mara, 2024-03-11, 1.0, "PAY-40 Refund old payments"]
+  api/src/main/kotlin/bench/payments/webhooks/WebhookHandler.kt:
+    - [mara, 2023-11-06, 0.5, "PAY-20 Handle Paynova webhooks"]
+    - [mara, 2024-01-15, 0.75, "wait"]
+    - [hiro, 2024-04-22, 0.85, "Move status mapping into the handler"]
+    - [mara, 2026-05-11, 1.0, "PAY-77 Skip test events"]
+  api/src/main/kotlin/bench/payments/webhooks/SignatureVerifier.kt:
+    - [mara, 2023-11-06, 0.9, "PAY-20 Handle Paynova webhooks"]
+    - [mara, 2025-06-02, 1.0, "Replay webhooks locally"]
+  api/src/main/kotlin/bench/payments/webhooks/ProcessedEvents.kt:
+    - [mara, 2023-11-06, 1.0, "PAY-20 Handle Paynova webhooks"]
+  api/src/main/kotlin/bench/payments/webhooks/WebhookReplayController.kt:
+    - [mara, 2025-06-02, 1.0, "Replay webhooks locally"]
+  api/src/main/kotlin/bench/payments/refunds/RefundState.kt:
+    - [mara, 2024-02-26, 1.0, "PAY-35 Refunds"]
+  api/src/main/kotlin/bench/payments/refunds/RefundService.kt:
+    - [mara, 2024-02-26, 0.6, "PAY-35 Refunds"]
+    - [mara, 2024-03-11, 0.85, "PAY-40 Refund old payments"]
+    - [pia, 2026-01-19, 1.0, "Limit partial refunds"]
+  api/src/main/kotlin/bench/payments/refunds/RefundRepository.kt:
+    - [mara, 2024-02-26, 1.0, "PAY-35 Refunds"]
+  api/src/main/kotlin/bench/payments/fx/FxRateCache.kt:
+    - [felix, 2023-11-20, 0.7, "PAY-25 Convert currencies"]
+    - [felix, 2024-12-02, 0.95, "cache longer"]
+    - [hiro, 2025-09-15, 1.0, "Use HALF_EVEN in FX conversion"]
+  api/src/main/kotlin/bench/payments/fx/EcbRateClient.kt:
+    - [felix, 2023-11-20, 1.0, "PAY-25 Convert currencies"]
+  settlement/src/main/kotlin/bench/payments/settlement/SettlementEngine.kt:
+    - [hiro, 2024-01-08, 0.5, "PAY-30 Nightly settlement"]
+    - [hiro, 2024-02-05, 0.7, "Submit settlements to Paynova"]
+    - [hiro, 2024-06-24, 0.85, "PAY-58 Gross settlement for one customer"]
+    - [hiro, 2026-03-16, 1.0, "chunk"]
+  settlement/src/main/kotlin/bench/payments/settlement/NettingCalculator.kt:
+    - [hiro, 2024-01-08, 0.6, "PAY-30 Nightly settlement"]
+    - [hiro, 2024-11-18, 0.8, "do not round per line"]
+    - [pia, 2025-02-10, 1.0, "Update the fee schedule"]
+  settlement/src/main/kotlin/bench/payments/settlement/SettlementFile.kt:
+    - [hiro, 2024-01-08, 1.0, "PAY-30 Nightly settlement"]
+  settlement/src/main/kotlin/bench/payments/bank/BankStatementParser.kt:
+    - [hiro, 2024-01-29, 0.7, "PAY-33 Read Nordbank statements"]
+    - [hiro, 2026-02-09, 1.0, "fix parser"]
+  settlement/src/main/kotlin/bench/payments/bank/Reconciliation.kt:
+    - [hiro, 2024-01-29, 0.8, "PAY-33 Read Nordbank statements"]
+    - [hiro, 2026-04-20, 1.0, "tolerance"]
+  settlement/src/main/kotlin/bench/payments/bank/BankUploader.kt:
+    - [jonas, 2024-01-15, 0.6, "Upload settlement files over SFTP"]
+    - [hiro, 2024-07-29, 1.0, "PAY-70 Do not lose settlement files"]
+  settlement/src/test/kotlin/bench/payments/settlement/SettlementEngineTest.kt:
+    - [hiro, 2024-01-08, 0.5, "PAY-30 Nightly settlement"]
+    - [hiro, 2024-06-24, 0.7, "PAY-58 Gross settlement for one customer"]
+    - [hiro, 2026-07-06, 1.0, "disable flaky test"]
+  settlement/src/test/kotlin/bench/payments/bank/BankStatementParserTest.kt:
+    - [hiro, 2024-01-29, 1.0, "PAY-33 Read Nordbank statements"]
+  web/package.json:
+    - [mara, 2024-04-01, 1.0, "Add the checkout web app"]
+  web/src/api/client.ts:
+    - [mara, 2024-04-01, 1.0, "Add the checkout web app"]
+  web/src/checkout/CheckoutForm.tsx:
+    - [mara, 2024-04-01, 0.7, "Add the checkout web app"]
+    - [mara, 2026-10-05, 1.0, "PAY-102 Safari"]
+  web/src/refunds/useRefund.ts:
+    - [mara, 2024-05-27, 0.6, "Refund page"]
+    - [pia, 2025-01-13, 0.8, "Refund button copy"]
+    - [mara, 2026-08-24, 1.0, "PAY-118 Block early SEPA refunds"]
+  deploy/config/application-prod.yml:
+    - [jonas, 2023-10-16, 0.4, "Production config"]
+    - [hiro, 2024-02-12, 0.6, "Configure retries"]
+    - [jonas, 2024-09-09, 0.8, "bump"]
+    - [hiro, 2026-10-12, 1.0, "temporary flag"]
+  deploy/config/application-staging.yml:
+    - [jonas, 2023-10-16, 0.7, "Staging config"]
+    - [jonas, 2025-05-19, 1.0, "Enable the new refund page in staging"]
+  deploy/config/known_hosts:
+    - [jonas, 2024-01-15, 0.5, "Upload settlement files over SFTP"]
+    - [jonas, 2026-06-08, 1.0, "update host key"]
+  deploy/helm/values.yaml:
+    - [jonas, 2023-10-23, 0.5, "Helm chart"]
+    - [jonas, 2024-01-22, 0.8, "Separate settlement worker"]
+    - [jonas, 2024-02-19, 1.0, "cron"]
+  .github/workflows/ci.yml:
+    - [jonas, 2023-09-11, 1.0, "CI"]
+  .github/workflows/release.yml:
+    - [jonas, 2024-05-06, 0.8, "Release on tags"]
+    - [jonas, 2026-06-22, 1.0, "wait before migrating"]
+  docs/adr/0001-postgres.md:
+    - [hiro, 2023-09-06, 1.0, "ADR: PostgreSQL"]
+  docs/adr/0003-retry-policy.md:
+    - [hiro, 2023-10-09, 1.0, "PAY-14 Retry calls to Paynova"]
+  docs/adr/0007-idempotency-keys.md:
+    - [hiro, 2023-10-02, 1.0, "PAY-12 Idempotency keys"]
+  docs/webhooks.md:
+    - [mara, 2023-11-27, 1.0, "Document webhooks"]
+  docs/fx.md:
+    - [felix, 2023-11-27, 1.0, "Document FX rates"]
+  docs/refunds.md:
+    - [mara, 2024-03-18, 1.0, "Document refunds"]
+  docs/currencies.md:
+    - [pia, 2024-02-20, 1.0, "Document currencies"]
+  docs/runbooks/settlement-batch.md:
+    - [hiro, 2024-03-25, 1.0, "Settlement runbook"]
+
+# Parallel netting was tried and reverted (fact F05).
+extra:
+  - author: hiro
+    date: 2025-11-10
+    message: "Net batches in parallel"
+    file: settlement/src/main/kotlin/bench/payments/settlement/NettingCalculator.kt
+    replace:
+      old: "            .groupBy { it.merchant }\n            .map { (merchant, own) -> lineFor(merchant, own, currency) }"
+      new: "            .groupBy { it.merchant }\n            .entries\n            .parallelStream()\n            .map { (merchant, own) -> lineFor(merchant, own, currency) }\n            .toList()"
+  - author: hiro
+    date: 2025-11-28
+    message: "Revert \"Net batches in parallel\""
+    file: settlement/src/main/kotlin/bench/payments/settlement/NettingCalculator.kt
+    restore: true
