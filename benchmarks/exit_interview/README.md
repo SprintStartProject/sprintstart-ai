@@ -48,7 +48,7 @@ Each design runs three times by default; the table shows mean ± spread.
    ```bash
    export BENCH_BACKEND_URL=http://localhost:8080 BENCH_PROJECT_ID=<uuid>
    export BENCH_KEYCLOAK_URL=http://localhost:8081/auth BENCH_USER=<pm> BENCH_PASSWORD=<pw>
-   uv run python -m benchmarks.exit_interview.runner --design b0 --runs 3
+   PYTHONPATH=src uv run python -m benchmarks.exit_interview.runner --design b0 --runs 3
    ```
    The simulator and judge use the LLM from `.env`. Transcripts and judgments land in `runs/` (git-ignored), so a score can be checked by hand.
 

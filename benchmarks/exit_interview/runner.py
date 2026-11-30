@@ -2,7 +2,7 @@
 
 Usage::
 
-    uv run python -m benchmarks.exit_interview.runner --design b0 --runs 3
+    PYTHONPATH=src uv run python -m benchmarks.exit_interview.runner --design b0 --runs 3
 
 The simulator and the judge use the LLM configured for the AI service (``.env``). The
 backend settings are described in :mod:`benchmarks.exit_interview.backend`. Transcripts
