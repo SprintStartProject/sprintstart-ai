@@ -10,6 +10,7 @@ Settings come from the environment:
 """
 
 import os
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import NewType
 
@@ -45,16 +46,20 @@ class BackendSettings:
 
     url: str
     project: ProjectRef
-    token: str
+    token: Callable[[], str]
 
     @staticmethod
     def from_env() -> "BackendSettings":
-        """Reads the settings, fetching a token when none is given."""
-        token = os.getenv("BENCH_TOKEN") or password_token()
+        """Reads the settings.
+
+        Keycloak's access tokens live a few minutes and a run takes longer, so with
+        ``BENCH_USER`` a fresh token is fetched for every call.
+        """
+        fixed = os.getenv("BENCH_TOKEN")
         return BackendSettings(
             url=os.environ["BENCH_BACKEND_URL"].rstrip("/"),
             project=ProjectRef(os.environ["BENCH_PROJECT_ID"]),
-            token=token,
+            token=(lambda: fixed) if fixed else password_token,
         )
 
 
@@ -81,7 +86,7 @@ def interview_plan(settings: BackendSettings, leaver: str, limit: int) -> Interv
     response = httpx.post(
         f"{url}/interview-questions",
         params={"leaving": leaver, "limit": limit},
-        headers={"Authorization": f"Bearer {settings.token}"},
+        headers={"Authorization": f"Bearer {settings.token()}"},
         json={},
         timeout=TIMEOUT,
     )
