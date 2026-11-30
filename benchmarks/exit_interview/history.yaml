@@ -156,6 +156,59 @@ files:
   docs/runbooks/settlement-batch.md:
     - [hiro, 2024-03-25, 1.0, "Settlement runbook"]
 
+  api/src/main/kotlin/bench/payments/merchants/Merchant.kt:
+    - [mara, 2024-07-15, 0.8, "PAY-64 Merchants"]
+    - [pia, 2025-08-11, 1.0, "Mark marketplace merchants"]
+  api/src/main/kotlin/bench/payments/merchants/MerchantRepository.kt:
+    - [mara, 2024-07-15, 0.85, "PAY-64 Merchants"]
+    - [mara, 2025-08-11, 1.0, "Mark marketplace merchants"]
+  api/src/main/kotlin/bench/payments/merchants/MerchantController.kt:
+    - [mara, 2024-07-15, 0.7, "PAY-64 Merchants"]
+    - [mara, 2024-07-22, 1.0, "Validate IBANs"]
+  api/src/main/kotlin/bench/payments/audit/AuditLog.kt:
+    - [jonas, 2024-07-22, 1.0, "Audit merchant changes"]
+  api/src/main/kotlin/bench/payments/api/RateLimiter.kt:
+    - [hiro, 2024-10-07, 1.0, "PAY-81 Rate limit merchants"]
+  docs/api-limits.md:
+    - [pia, 2024-10-14, 1.0, "Document API limits"]
+  settlement/src/main/kotlin/bench/payments/payouts/PayoutSchedule.kt:
+    - [hiro, 2024-09-02, 0.6, "PAY-75 Weekly and monthly payouts"]
+    - [mara, 2025-04-07, 1.0, "Move payouts off TARGET2 holidays"]
+  api/src/main/kotlin/bench/payments/reporting/MonthlyExport.kt:
+    - [mara, 2025-01-20, 1.0, "PAY-90 Monthly CSV export"]
+  api/src/main/kotlin/bench/payments/notifications/EmailNotifier.kt:
+    - [mara, 2024-11-04, 0.7, "Email merchants about payouts"]
+    - [mara, 2025-10-20, 1.0, "Email merchants about failed refunds"]
+  api/src/main/resources/db/migration/V1__payments.sql:
+    - [hiro, 2023-09-12, 1.0, "Add the payment model"]
+  api/src/main/resources/db/migration/V2__webhooks.sql:
+    - [mara, 2023-11-06, 1.0, "PAY-20 Handle Paynova webhooks"]
+  api/src/main/resources/db/migration/V3__refunds.sql:
+    - [mara, 2024-02-26, 1.0, "PAY-35 Refunds"]
+  api/src/main/resources/db/migration/V4__merchants_and_audit.sql:
+    - [mara, 2024-07-15, 0.6, "PAY-64 Merchants"]
+    - [jonas, 2024-07-22, 1.0, "Audit merchant changes"]
+  settlement/src/test/kotlin/bench/payments/settlement/NettingCalculatorTest.kt:
+    - [hiro, 2024-01-08, 0.7, "PAY-30 Nightly settlement"]
+    - [pia, 2025-02-10, 1.0, "Update the fee schedule"]
+  settlement/src/test/kotlin/bench/payments/payouts/PayoutScheduleTest.kt:
+    - [mara, 2025-04-07, 1.0, "Move payouts off TARGET2 holidays"]
+  api/src/test/kotlin/bench/payments/common/MoneyTest.kt:
+    - [hiro, 2023-09-05, 0.6, "Add Money"]
+    - [mara, 2024-08-19, 1.0, "Add unary minus to Money"]
+  api/src/test/kotlin/bench/payments/merchants/IbanTest.kt:
+    - [mara, 2024-07-22, 1.0, "Validate IBANs"]
+  web/src/format.ts:
+    - [mara, 2024-04-01, 1.0, "Add the checkout web app"]
+  web/src/dashboard/PaymentsTable.tsx:
+    - [mara, 2024-09-16, 0.8, "Merchant dashboard"]
+    - [pia, 2026-02-02, 1.0, "Paginate the payments table"]
+  web/src/refunds/RefundPage.tsx:
+    - [mara, 2024-05-27, 0.7, "Refund page"]
+    - [mara, 2026-08-24, 1.0, "PAY-118 Block early SEPA refunds"]
+  web/src/refunds/useRefund.test.ts:
+    - [mara, 2026-08-24, 1.0, "PAY-118 Block early SEPA refunds"]
+
 # Parallel netting was tried and reverted (fact F05).
 extra:
   - author: hiro
