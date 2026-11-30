@@ -42,6 +42,13 @@ def test_used_up_probes_lead_to_new_probes_not_to_the_end() -> None:
     assert progress < more < end
 
 
+def test_an_answer_the_person_does_not_know_is_left_open() -> None:
+    prompt = interview_prompt()
+
+    record = prompt.index(f"`{InterviewTool.RECORD_ANSWER}`")
+    assert prompt.index("If they do not know, record nothing", record) > record
+
+
 def test_the_endpoint_serves_the_same_prompt_and_tools() -> None:
     response = TestClient(app).get("/api/v1/offboarding/interview-prompt")
 
