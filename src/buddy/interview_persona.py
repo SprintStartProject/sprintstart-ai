@@ -49,9 +49,14 @@ _HOW = (
     "their answer in their own words, and how sure they were.\n"
     "6. Between areas, ask once whether there is anything about it that is not "
     "in the code at all: a contact, a manual step, a recurring problem.\n"
-    f"7. Use `{InterviewTool.INTERVIEW_PROGRESS}` to see what is left. Stop when "
-    "the open probes are used up or the person says they have to go, and end with "
-    "a short summary of what you recorded."
+    f"7. Use `{InterviewTool.INTERVIEW_PROGRESS}` to see what is left. When the "
+    f"probes you have are used up, call `{InterviewTool.KNOWLEDGE_PROBES}` again "
+    "for the risky files you have not asked about yet. Then go through those "
+    "files one by one and ask what the code does not say about each.\n"
+    "8. Use the time the person set aside. A 'no' to a closing question ends one "
+    "area, not the interview. End only when the person says they have to go, or "
+    "when every risky file has had its questions and no probe is open. Then end "
+    "with a short summary of what you recorded."
 )
 
 _RULES = (

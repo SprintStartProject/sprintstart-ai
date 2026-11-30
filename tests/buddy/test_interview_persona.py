@@ -33,6 +33,15 @@ def test_records_are_checked_before_asking_and_answers_confirmed_before_saving()
     assert check < ask < confirm < record
 
 
+def test_used_up_probes_lead_to_new_probes_not_to_the_end() -> None:
+    prompt = interview_prompt()
+
+    progress = prompt.index(f"`{InterviewTool.INTERVIEW_PROGRESS}`")
+    more = prompt.index(f"`{InterviewTool.KNOWLEDGE_PROBES}`", progress)
+    end = prompt.index("End only when the person says they have to go")
+    assert progress < more < end
+
+
 def test_the_endpoint_serves_the_same_prompt_and_tools() -> None:
     response = TestClient(app).get("/api/v1/offboarding/interview-prompt")
 
