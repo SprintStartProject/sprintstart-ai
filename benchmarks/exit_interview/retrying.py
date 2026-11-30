@@ -1,4 +1,4 @@
-"""Retries the simulator's and judge's model calls through short network outages.
+"""Retries model and service calls through short network outages.
 
 A benchmark run makes a hundred model calls over twenty minutes; one dropped connection
 should cost a few seconds, not the run.
@@ -23,6 +23,24 @@ logger = logging.getLogger(__name__)
 DELAYS = (5.0, 15.0, 45.0)
 
 
+def with_retries[T](
+    action: Callable[[], T],
+    transient: Callable[[Exception], bool],
+    delays: tuple[float, ...] = DELAYS,
+    sleep: Callable[[float], None] = time.sleep,
+) -> T:
+    """``action``'s result, retried after each delay while it fails transiently."""
+    for delay in delays:
+        try:
+            return action()
+        except Exception as exc:
+            if not transient(exc):
+                raise
+            logger.warning("Unreachable, retrying in %.0fs: %s", delay, exc)
+            sleep(delay)
+    return action()
+
+
 class RetryingLLM:
     """Wraps an LLM client and retries ``chat`` when the backend is unreachable."""
 
@@ -45,13 +63,12 @@ class RetryingLLM:
         self, messages: list[Message], tools: list[ToolSpec] | None = None
     ) -> ChatResult:
         """The wrapped client's answer, retried after each delay before giving up."""
-        for delay in self.delays:
-            try:
-                return self.inner.chat(messages, tools)
-            except LLMUnavailableError as exc:
-                logger.warning("Model unreachable, retrying in %.0fs: %s", delay, exc)
-                self.sleep(delay)
-        return self.inner.chat(messages, tools)
+        return with_retries(
+            lambda: self.inner.chat(messages, tools),
+            lambda exc: isinstance(exc, LLMUnavailableError),
+            self.delays,
+            self.sleep,
+        )
 
     def chat_stream(
         self, messages: list[Message], tools: list[ToolSpec] | None = None

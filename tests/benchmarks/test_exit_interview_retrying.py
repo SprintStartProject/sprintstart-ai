@@ -1,6 +1,6 @@
 import pytest
 
-from benchmarks.exit_interview.retrying import RetryingLLM
+from benchmarks.exit_interview.retrying import RetryingLLM, with_retries
 from llm.base import ChatResult, Message, ToolSpec
 from llm.errors import LLMUnavailableError
 from tests.stubs.llm import StubLLMClient
@@ -35,3 +35,14 @@ def test_it_gives_up_after_the_last_delay():
 
     with pytest.raises(LLMUnavailableError):
         llm.chat([])
+
+
+def test_a_lasting_error_is_raised_without_waiting() -> None:
+    waits: list[float] = []
+
+    def broken() -> None:
+        raise ValueError("bad")
+
+    with pytest.raises(ValueError):
+        with_retries(broken, lambda _: False, (1.0,), waits.append)
+    assert waits == []
