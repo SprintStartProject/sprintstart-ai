@@ -128,6 +128,21 @@ def test_verdicts_fill_in_open_for_skipped_questions_and_ignore_bad_indexes() ->
     assert verdicts[2].answer is None
 
 
+def test_null_lists_read_as_empty() -> None:
+    raw = json.dumps(
+        {
+            "verdicts": [
+                {"index": 0, "coverage": "answered", "answer": "X.", "sources": None}
+            ]
+        }
+    )
+
+    verdicts = parse_verdicts(raw, 1)
+
+    assert verdicts[0].coverage == Coverage.ANSWERED
+    assert verdicts[0].sources == ()
+
+
 def test_a_malformed_judge_answer_is_an_error() -> None:
     with pytest.raises(ValueError):
         parse_verdicts('{"verdicts": [{"index": 0, "coverage": "maybe"}]}', 1)

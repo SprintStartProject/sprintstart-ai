@@ -9,8 +9,9 @@ plan instead of breaking it.
 import json
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Annotated
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, BeforeValidator, ValidationError
 
 from insights.interview_components import Component, RiskFile, Trigger
 from llm.base import Message
@@ -133,26 +134,34 @@ def judge_prompt(
     ]
 
 
+def _none_as_empty(value: object) -> object:
+    """Models write ``null`` for an empty list as often as ``[]``."""
+    return [] if value is None else value
+
+
+type _Names = Annotated[list[str], BeforeValidator(_none_as_empty)]
+
+
 class _QuestionEntry(BaseModel):
     text: str
     type: QuestionType
-    triggers: list[str] = []
-    files: list[str] = []
+    triggers: _Names = []
+    files: _Names = []
 
 
 class _QuestionPayload(BaseModel):
-    questions: list[_QuestionEntry] = []
+    questions: Annotated[list[_QuestionEntry], BeforeValidator(_none_as_empty)] = []
 
 
 class _VerdictEntry(BaseModel):
     index: int
     coverage: Coverage
     answer: str | None = None
-    sources: list[str] = []
+    sources: _Names = []
 
 
 class _VerdictPayload(BaseModel):
-    verdicts: list[_VerdictEntry] = []
+    verdicts: Annotated[list[_VerdictEntry], BeforeValidator(_none_as_empty)] = []
 
 
 def parse_questions(
