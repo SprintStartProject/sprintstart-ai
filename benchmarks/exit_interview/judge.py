@@ -23,11 +23,15 @@ Return STRICT JSON only, no prose, no markdown fences:
 - question_fact: the one fact whose topic the question asks about, even when it asks
   in general terms ("how do retries work?" is about the retry fact). Null when the
   question touches none of the facts, or several equally (a whole module).
-- answer_facts: the facts whose REASON the recorded answer states correctly. Each fact
-  in the key is followed by its topic: an answer that says no more than the topic does
-  not count. The answer must carry the explanation in the fact's statement: the cause,
-  the number, the name. Empty when nothing was recorded.
-- evidence: quote the words of the answer that carry each fact, or say why none do."""
+- answer_facts: the facts whose REASON the Recorded text states correctly. Grade the
+  Recorded text, not the Answer: the Answer is the person's reply to this one
+  question and is often just a confirmation ("Yes, that's right") of a summary the
+  interview read back to them. Each fact in the key is followed by its topic: a
+  Recorded text that says no more than the topic does not count. It must carry the
+  explanation in the fact's statement: the cause, the number, the name. Empty when
+  nothing was recorded.
+- evidence: quote the words of the Recorded text that carry each fact, or say why
+  none do."""
 
 
 class Judgment(BaseModel):

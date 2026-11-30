@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 
 from benchmarks.exit_interview.catalog import FactId, load_facts
 from benchmarks.exit_interview.judge import (
+    INSTRUCTIONS,
     Judgment,
     LLMJudge,
     key_listing,
@@ -75,3 +76,7 @@ def test_the_key_shows_each_topic_as_not_enough():
     assert key_listing([fact]) == (
         f"F10: {fact.statement} (topic alone, not enough: {fact.topic})"
     )
+
+
+def test_the_judge_is_told_to_grade_the_record_not_a_bare_confirmation():
+    assert "Grade the\n  Recorded text, not the Answer" in INSTRUCTIONS
