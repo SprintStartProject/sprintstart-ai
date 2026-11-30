@@ -110,7 +110,7 @@ def git(target: Path, *args: str, env: dict[str, str] | None = None) -> str:
         env={**os.environ, **(env or {})},
         check=True,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
     )
     return result.stdout
 
