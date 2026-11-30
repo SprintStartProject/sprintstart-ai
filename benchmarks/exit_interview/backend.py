@@ -17,7 +17,7 @@ import httpx
 from pydantic import BaseModel, Field
 
 ProjectRef = NewType("ProjectRef", str)
-TIMEOUT = httpx.Timeout(300.0)
+TIMEOUT = httpx.Timeout(900.0)
 
 
 class PlannedQuestion(BaseModel):

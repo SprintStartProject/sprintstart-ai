@@ -2,7 +2,7 @@
 
 Usage::
 
-    PYTHONPATH=src uv run python -m benchmarks.exit_interview.runner --design b0 --runs 3
+    PYTHONPATH=src uv run python -m benchmarks.exit_interview.runner --design b0
 
 The simulator and the judge use the LLM configured for the AI service (``.env``). The
 backend settings are described in :mod:`benchmarks.exit_interview.backend`. Transcripts
@@ -26,12 +26,13 @@ from benchmarks.exit_interview.catalog import (
 )
 from benchmarks.exit_interview.designs import Design, DesignName, FixedQuestionList
 from benchmarks.exit_interview.judge import Judge, Judgment, LLMJudge
+from benchmarks.exit_interview.retrying import RetryingLLM
 from benchmarks.exit_interview.score import RunScore, Scope, score_run, table
 from benchmarks.exit_interview.simulator import Simulator
 from benchmarks.exit_interview.transcript import Transcript, save
 from llm.base import LLMClient
 
-PLAN_LIMIT = 40
+PLAN_LIMIT = 12
 
 
 @dataclass(frozen=True)
@@ -108,7 +109,7 @@ def main(argv: list[str] | None = None) -> None:
     """Runs, judges and scores, then prints the table."""
     load_dotenv()
     config = parse_args(argv)
-    llm = get_llm()
+    llm = RetryingLLM(get_llm())
     design = design_for(config)
     scope = scope_for(config)
     judge = LLMJudge(llm, list(load_facts().values()))
