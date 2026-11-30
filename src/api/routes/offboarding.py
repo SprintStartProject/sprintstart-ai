@@ -4,6 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from api.dependencies import get_llm, get_store
+from api.interview_prompt_schemas import InterviewPromptResponse
 from api.interview_schemas import (
     InterviewQuestionSchema,
     InterviewQuestionsRequest,
@@ -19,6 +20,7 @@ from api.records_schemas import (
     RecordsCheckResponse,
     RecordsVerdictSchema,
 )
+from buddy.interview_persona import InterviewTool, interview_prompt
 from corpus.ids import ProjectKey
 from corpus.types import RetrievalFilters
 from insights.interview import (
@@ -150,4 +152,21 @@ def records_check(
             )
             for v in verdicts
         ]
+    )
+
+
+@router.get(
+    "/interview-prompt",
+    response_model=InterviewPromptResponse,
+    response_model_by_alias=True,
+    summary="The instructions and tool names of an exit interview",
+    description=(
+        "The system prompt an agent follows to run an exit interview, and the names "
+        "of the tools it relies on. The backend serves it to the in-app buddy and, "
+        "through its MCP server, to outside agents, so both interview the same way."
+    ),
+)
+def interview_prompt_text() -> InterviewPromptResponse:
+    return InterviewPromptResponse(
+        prompt=interview_prompt(), tools=[tool.value for tool in InterviewTool]
     )
