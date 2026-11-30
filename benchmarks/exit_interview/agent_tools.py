@@ -13,7 +13,7 @@ from benchmarks.exit_interview.backend import RiskFile
 from llm.base import ToolCall, ToolSpec
 
 Json = dict[str, Any]
-RISK_FILES = 20
+RISK_FILES = 50
 PROBE_LIMIT = 40
 
 

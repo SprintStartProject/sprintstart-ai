@@ -199,11 +199,11 @@ def test_empty_messages_get_a_nod_but_do_not_end_the_interview() -> None:
 
 def test_the_agent_sees_the_riskiest_files_but_probes_scan_them_all() -> None:
     sources = Sources()
-    many = [RiskFile(path=f"F{n}.kt", score=1 - n / 100, reasons=[]) for n in range(30)]
+    many = [RiskFile(path=f"F{n}.kt", score=1 - n / 100, reasons=[]) for n in range(60)]
     tools = InterviewTools(replace(sources.build(), risk=lambda: many))
 
     shown = run(tools, "departure_risk")
     run(tools, "knowledge_probes")
 
-    assert len(shown["files"]) == 20
-    assert len(sources.probe_files[0]) == 30
+    assert len(shown["files"]) == 50
+    assert len(sources.probe_files[0]) == 60
