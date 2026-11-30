@@ -155,3 +155,23 @@ def test_the_agent_stops_at_the_budget() -> None:
     ).run(Leaver(), budget=3)
 
     assert len(turns) == 3
+
+
+def test_one_statement_gets_a_nod_and_two_end_the_interview() -> None:
+    script = Script(
+        [
+            ChatResult(text="Recording that now."),
+            ChatResult(text="Next: why 37?"),
+            ChatResult(text="That's all."),
+            ChatResult(text="Thanks for your time."),
+            ChatResult(text="Never asked?"),
+        ]
+    )
+    leaver = Leaver()
+
+    turns = AgentInterview(
+        script, "prompt", lambda: InterviewTools(Sources().build())
+    ).run(leaver, budget=10)
+
+    assert leaver.asked == ["Next: why 37?"]
+    assert len(turns) == 1

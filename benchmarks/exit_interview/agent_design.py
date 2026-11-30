@@ -1,8 +1,9 @@
 """B2: an agent runs the interview with the interview prompt and the five tools.
 
-The model's text messages are put to the simulated leaver; its tool calls are answered
-by :class:`InterviewTools`. An answer it records belongs to the turn just before it,
-which is where the person confirmed it.
+The model's questions are put to the simulated leaver; its tool calls are answered
+by :class:`InterviewTools`. A message that asks nothing ("Recording that now.") gets
+a nod and is not counted as a question; two in a row end the interview. An answer the
+model records belongs to the turn just before it, where the person confirmed it.
 """
 
 from collections.abc import Callable
@@ -15,6 +16,8 @@ from llm.base import LLMClient, Message, ToolCall
 
 OPENING = "Hi, I'm ready for the handover interview. I have about an hour."
 STEPS_PER_QUESTION = 4
+NOD = "Go on."
+WRAP_UP = 2
 
 
 @dataclass
@@ -55,6 +58,11 @@ class _Conversation:
         self.messages.append({"role": "assistant", "content": question})
         self.messages.append({"role": "user", "content": answer})
 
+    def statement_round(self, text: str) -> None:
+        """A message that asks nothing: the leaver nods, and no question is counted."""
+        self.messages.append({"role": "assistant", "content": text})
+        self.messages.append({"role": "user", "content": NOD})
+
 
 class AgentInterview:
     """B2: the interview prompt and its tools, driven by a tool-calling model."""
@@ -78,14 +86,17 @@ class AgentInterview:
             ],
             [],
         )
+        statements = 0
         for _ in range(budget * STEPS_PER_QUESTION):
-            if len(talk.turns) >= budget:
+            if len(talk.turns) >= budget or statements >= WRAP_UP:
                 break
             result = self.llm.chat(talk.messages, SPECS)
             if result.tool_calls:
                 talk.tool_round(result.text, result.tool_calls, tools)
             elif "?" in result.text:
+                statements = 0
                 talk.question_round(result.text.strip(), interviewee)
             else:
-                break
+                statements += 1
+                talk.statement_round(result.text.strip())
         return talk.turns
