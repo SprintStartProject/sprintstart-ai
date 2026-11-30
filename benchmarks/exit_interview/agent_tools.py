@@ -48,8 +48,8 @@ SPECS = [
     ),
     _spec(
         "knowledge_probes",
-        "Exact lines in the risky files worth asking about, strongest first, each "
-        "with an id and a link.",
+        "Exact lines worth asking about, strongest first, each with an id and a link. "
+        "Without paths it scans every file at risk, not only those listed.",
         {"paths": {"type": "array", "items": {"type": "string"}}},
         [],
     ),
@@ -96,8 +96,9 @@ class InterviewTools:
         return json.dumps(result, ensure_ascii=False)
 
     def _risk(self, _: Json) -> Json:
-        files = self.sources.risk()[:RISK_FILES]
-        self.risky_paths = [f.path for f in files]
+        every = self.sources.risk()
+        self.risky_paths = [f.path for f in every]
+        files = every[:RISK_FILES]
         return {
             "files": [
                 {"path": f.path, "score": round(f.score, 2), "why": f.reasons[:1]}

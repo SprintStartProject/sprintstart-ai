@@ -1,7 +1,13 @@
 from datetime import UTC, datetime
 
 from benchmarks.exit_interview.catalog import FactId, load_facts
-from benchmarks.exit_interview.judge import LLMJudge, parse_judgment
+from benchmarks.exit_interview.judge import (
+    Judgment,
+    LLMJudge,
+    key_listing,
+    parse_judgment,
+    unlocked_only,
+)
 from benchmarks.exit_interview.transcript import Turn
 from tests.stubs.llm import StubLLMClient
 
@@ -41,3 +47,31 @@ def test_the_llm_judge_reads_its_model_answer():
     turn = Turn(question="Why 37?", answer="No idea.", asked_at=NOW, answered_at=NOW)
 
     assert judge.judge(turn).question_fact == "F01"
+
+
+def turn(question: str) -> Turn:
+    return Turn(question=question, answer="", asked_at=NOW, answered_at=NOW)
+
+
+def test_a_credit_counts_only_once_a_question_has_unlocked_the_fact():
+    facts = load_facts()
+    turns = [turn("What about Paynova?"), turn("Why exactly 37 per second?")]
+    judgments = [
+        Judgment(answer_facts=[FactId("F01")]),
+        Judgment(answer_facts=[FactId("F01")]),
+    ]
+
+    gated = unlocked_only(turns, judgments, facts)
+
+    assert [(j.answer_facts, j.locked_facts) for j in gated] == [
+        ([], ["F01"]),
+        (["F01"], []),
+    ]
+
+
+def test_the_key_shows_each_topic_as_not_enough():
+    fact = load_facts()[FactId("F10")]
+
+    assert key_listing([fact]) == (
+        f"F10: {fact.statement} (topic alone, not enough: {fact.topic})"
+    )

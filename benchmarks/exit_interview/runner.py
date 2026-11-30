@@ -31,7 +31,7 @@ from benchmarks.exit_interview.catalog import (
     load_personas,
 )
 from benchmarks.exit_interview.designs import Design, DesignName, FixedQuestionList
-from benchmarks.exit_interview.judge import Judge, Judgment, LLMJudge
+from benchmarks.exit_interview.judge import Judge, Judgment, LLMJudge, unlocked_only
 from benchmarks.exit_interview.retrying import RetryingLLM
 from benchmarks.exit_interview.score import RunScore, Scope, score_run, table
 from benchmarks.exit_interview.simulator import Simulator
@@ -39,7 +39,7 @@ from benchmarks.exit_interview.transcript import Transcript, save
 from llm.base import LLMClient
 
 PLAN_LIMIT = 12
-RISK_LIMIT = 20
+RISK_LIMIT = 200
 
 
 @dataclass(frozen=True)
@@ -126,7 +126,8 @@ def interview(
 
 def judge_and_save(transcript: Transcript, judge: Judge, out: Path) -> list[Judgment]:
     """Judges every turn and stores transcript and judgments side by side."""
-    judgments = [judge.judge(turn) for turn in transcript.turns]
+    raw = [judge.judge(turn) for turn in transcript.turns]
+    judgments = unlocked_only(transcript.turns, raw, load_facts())
     path = save(transcript, out)
     dumped = [j.model_dump(mode="json") for j in judgments]
     judged = path.with_suffix(".judgments.json")

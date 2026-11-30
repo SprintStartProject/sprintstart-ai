@@ -2,7 +2,9 @@
 
 The model's questions are put to the simulated leaver; its tool calls are answered
 by :class:`InterviewTools`. A message that asks nothing ("Recording that now.") gets
-a nod and is not counted as a question; three in a row end the interview. An answer the
+a nod and is not counted as a question; three in a row end the interview. An empty
+message gets the same nod but does not count towards the end: some models send one
+before a tool call. An answer the
 model records belongs to the turn just before it, where the person confirmed it.
 """
 
@@ -100,6 +102,6 @@ class AgentInterview:
                 statements = 0
                 talk.question_round(result.text.strip(), interviewee)
             else:
-                statements += 1
+                statements += bool(result.text.strip())
                 talk.statement_round(result.text.strip())
         return talk.turns

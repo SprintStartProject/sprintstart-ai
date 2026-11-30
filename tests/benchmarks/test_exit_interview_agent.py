@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 
 from benchmarks.exit_interview.agent_design import AgentInterview
 from benchmarks.exit_interview.agent_tools import SPECS, InterviewTools, ToolSources
@@ -176,3 +177,33 @@ def test_one_statement_gets_a_nod_and_three_end_the_interview() -> None:
 
     assert leaver.asked == ["Next: why 37?"]
     assert len(turns) == 1
+
+
+def test_empty_messages_get_a_nod_but_do_not_end_the_interview() -> None:
+    script = Script(
+        [
+            ChatResult(text=""),
+            ChatResult(text=" "),
+            ChatResult(text=""),
+            ChatResult(text="Why 37?"),
+        ]
+    )
+    leaver = Leaver()
+
+    AgentInterview(script, "prompt", lambda: InterviewTools(Sources().build())).run(
+        leaver, budget=10
+    )
+
+    assert leaver.asked == ["Why 37?"]
+
+
+def test_the_agent_sees_the_riskiest_files_but_probes_scan_them_all() -> None:
+    sources = Sources()
+    many = [RiskFile(path=f"F{n}.kt", score=1 - n / 100, reasons=[]) for n in range(30)]
+    tools = InterviewTools(replace(sources.build(), risk=lambda: many))
+
+    shown = run(tools, "departure_risk")
+    run(tools, "knowledge_probes")
+
+    assert len(shown["files"]) == 20
+    assert len(sources.probe_files[0]) == 30
