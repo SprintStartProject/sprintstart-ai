@@ -88,6 +88,21 @@ def test_a_records_check_about_a_probe_carries_its_line() -> None:
     assert result == {"coverage": "open", "answer": None, "sources": []}
 
 
+def test_a_path_that_does_not_exist_is_named_not_a_crash() -> None:
+    def read_file(path: str) -> str:
+        if path == "Gone.kt":
+            raise FileNotFoundError(path)
+        return f"content of {path}"
+
+    sources = Sources()
+    tools = InterviewTools(replace(sources.build(), read_file=read_file))
+
+    result = run(tools, "knowledge_probes", paths=["Gone.kt", "Settle.kt"])
+
+    assert [f["path"] for f in sources.probe_files[0]] == ["Settle.kt"]
+    assert result["unknown_paths"] == ["Gone.kt"]
+
+
 def test_recording_needs_an_answer_and_is_counted() -> None:
     tools = InterviewTools(Sources().build())
 

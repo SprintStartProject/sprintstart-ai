@@ -49,6 +49,7 @@ class RunConfig:
     design: DesignName
     persona: PersonaKey
     runs: int
+    first_run: int
     budget: int
     with_memory: bool
     out: Path
@@ -62,6 +63,9 @@ def parse_args(argv: list[str] | None = None) -> RunConfig:
     )
     parser.add_argument("--persona", default="hiro")
     parser.add_argument("--runs", type=int, default=3)
+    parser.add_argument(
+        "--first-run", type=int, default=1, help="number of the first run, to add runs"
+    )
     parser.add_argument("--budget", type=int, default=50)
     parser.add_argument("--with-memory", action="store_true")
     parser.add_argument("--out", type=Path, default=Path(__file__).parent / "runs")
@@ -70,6 +74,7 @@ def parse_args(argv: list[str] | None = None) -> RunConfig:
         design=DesignName(args.design),
         persona=PersonaKey(args.persona),
         runs=args.runs,
+        first_run=args.first_run,
         budget=args.budget,
         with_memory=args.with_memory,
         out=args.out,
@@ -155,7 +160,7 @@ def main(argv: list[str] | None = None) -> None:
     scope = scope_for(config)
     judge = LLMJudge(llm, list(load_facts().values()))
     scores: list[RunScore] = []
-    for run in range(1, config.runs + 1):
+    for run in range(config.first_run, config.first_run + config.runs):
         transcript = interview(config, design, llm, run)
         judgments = judge_and_save(transcript, judge, config.out)
         scores.append(score_run(transcript, judgments, scope))

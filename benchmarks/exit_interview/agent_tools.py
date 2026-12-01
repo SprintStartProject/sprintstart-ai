@@ -113,18 +113,26 @@ class InterviewTools:
 
     def _probes(self, arguments: Json) -> Json:
         paths = arguments.get("paths") or self.risky_paths or self._all_risky()
-        files = [
-            {"repository": "payments", "path": p, "content": self.sources.read_file(p)}
-            for p in paths
-        ]
-        found = self.sources.probes(files)[:PROBE_LIMIT]
+        files: list[Json] = []
+        unknown: list[str] = []
+        for path in paths:
+            try:
+                content = self.sources.read_file(path)
+            except OSError:
+                unknown.append(path)
+                continue
+            files.append({"repository": "payments", "path": path, "content": content})
+        found = self.sources.probes(files)[:PROBE_LIMIT] if files else []
         for probe in found:
             probe_id = f"P{len(self.probes) + 1}"
             probe["id"] = probe_id
             probe["link"] = self.sources.link(probe["path"], probe["line"])
             self.probes[probe_id] = probe
         keys = ("id", "path", "line", "excerpt", "reason", "link")
-        return {"probes": [{k: p[k] for k in keys} for p in found]}
+        result: Json = {"probes": [{k: p[k] for k in keys} for p in found]}
+        if unknown:
+            result["unknown_paths"] = unknown
+        return result
 
     def _all_risky(self) -> list[str]:
         self._risk({})
