@@ -19,9 +19,9 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from api.dependencies import get_llm
-from benchmarks.exit_interview import backend
+from benchmarks.exit_interview import b1_prompt, backend
 from benchmarks.exit_interview.agent_design import AgentInterview
-from benchmarks.exit_interview.agent_tools import InterviewTools, ToolSources
+from benchmarks.exit_interview.agent_tools import B1_SPECS, InterviewTools, ToolSources
 from benchmarks.exit_interview.ai_service import AiService
 from benchmarks.exit_interview.catalog import (
     PROJECT,
@@ -85,6 +85,15 @@ def design_for(config: RunConfig, llm: LLMClient) -> Design:
         sources = tool_sources(settings, ai, email)
         return AgentInterview(
             llm, ai.interview_prompt(), lambda: InterviewTools(sources)
+        )
+    if config.design is DesignName.B1:
+        sources = tool_sources(settings, AiService.from_env(), email)
+        return AgentInterview(
+            llm,
+            b1_prompt.PROMPT,
+            lambda: InterviewTools(sources),
+            specs=B1_SPECS,
+            name=DesignName.B1,
         )
     return FixedQuestionList(
         lambda: backend.interview_plan(settings, email, PLAN_LIMIT).questions

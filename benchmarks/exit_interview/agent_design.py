@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from benchmarks.exit_interview.agent_tools import SPECS, InterviewTools
 from benchmarks.exit_interview.designs import DesignName, Interviewee, ask
 from benchmarks.exit_interview.transcript import Turn
-from llm.base import LLMClient, Message, ToolCall
+from llm.base import LLMClient, Message, ToolCall, ToolSpec
 
 OPENING = "Hi, I'm ready for the handover interview. I have about an hour."
 STEPS_PER_QUESTION = 4
@@ -76,16 +76,24 @@ class _Conversation:
 
 
 class AgentInterview:
-    """B2: the interview prompt and its tools, driven by a tool-calling model."""
+    """B2: the interview prompt and its tools, driven by a tool-calling model.
 
-    name = DesignName.B2
+    With B1's prompt and tools (``b1_prompt``, ``B1_SPECS``) the same loop is B1.
+    """
 
     def __init__(
-        self, llm: LLMClient, prompt: str, tools: Callable[[], InterviewTools]
+        self,
+        llm: LLMClient,
+        prompt: str,
+        tools: Callable[[], InterviewTools],
+        specs: list[ToolSpec] = SPECS,
+        name: DesignName = DesignName.B2,
     ) -> None:
         self.llm = llm
         self.prompt = prompt
         self.tools = tools
+        self.specs = specs
+        self.name = name
 
     def run(self, interviewee: Interviewee, budget: int) -> list[Turn]:
         """Interviews until ``budget`` questions are asked or the agent wraps up."""
@@ -102,7 +110,7 @@ class AgentInterview:
         for _ in range(budget * STEPS_PER_QUESTION):
             if len(talk.turns) >= budget or statements >= WRAP_UP:
                 break
-            result = self.llm.chat(talk.messages, SPECS)
+            result = self.llm.chat(talk.messages, self.specs)
             text = result.text.strip()
             empties = 0 if result.tool_calls or text else empties + 1
             if result.tool_calls:

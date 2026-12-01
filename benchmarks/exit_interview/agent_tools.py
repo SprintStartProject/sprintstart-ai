@@ -72,6 +72,11 @@ SPECS = [
     _spec("interview_progress", "Probes found, recorded and still open.", {}, []),
 ]
 
+B1_SPECS = [
+    spec for spec in SPECS if spec["name"] in {"departure_risk", "record_answer"}
+]
+"""B1's tools: the risk map and recording, without probes, records check or progress."""
+
 
 @dataclass
 class InterviewTools:

@@ -2,8 +2,15 @@ import json
 from dataclasses import replace
 
 from benchmarks.exit_interview.agent_design import REMINDER, AgentInterview
-from benchmarks.exit_interview.agent_tools import SPECS, InterviewTools, ToolSources
+from benchmarks.exit_interview.agent_tools import (
+    B1_SPECS,
+    SPECS,
+    InterviewTools,
+    ToolSources,
+)
+from benchmarks.exit_interview.b1_prompt import PROMPT
 from benchmarks.exit_interview.backend import RiskFile
+from benchmarks.exit_interview.designs import DesignName
 from llm.base import ChatResult, Message, ToolCall, ToolSpec
 from tests.stubs.llm import StubLLMClient
 
@@ -183,11 +190,13 @@ class Recording(Script):
     def __init__(self, results: list[ChatResult]) -> None:
         super().__init__(results)
         self.seen: list[list[Message]] = []
+        self.offered: list[list[ToolSpec] | None] = []
 
     def chat(
         self, messages: list[Message], tools: list[ToolSpec] | None = None
     ) -> ChatResult:
         self.seen.append(list(messages))
+        self.offered.append(tools)
         return super().chat(messages, tools)
 
 
@@ -242,3 +251,30 @@ def test_the_agent_sees_the_riskiest_files_but_probes_scan_them_all() -> None:
 
     assert len(shown["files"]) == 50
     assert len(sources.probe_files[0]) == 60
+
+
+def test_b1_offers_only_the_risk_map_and_recording() -> None:
+    script = Recording([ChatResult(text="Why 37?")])
+    design = AgentInterview(
+        script,
+        PROMPT,
+        lambda: InterviewTools(Sources().build()),
+        specs=B1_SPECS,
+        name=DesignName.B1,
+    )
+
+    design.run(Leaver(), budget=1)
+
+    assert design.name is DesignName.B1
+    assert [spec["name"] for spec in script.offered[0] or []] == [
+        "departure_risk",
+        "record_answer",
+    ]
+
+
+def test_b1_prompt_names_no_tool_it_does_not_have() -> None:
+    offered = {spec["name"] for spec in B1_SPECS}
+    missing = {spec["name"] for spec in SPECS} - offered
+
+    assert all(f"`{name}`" in PROMPT for name in offered)
+    assert not any(name in PROMPT for name in missing)
