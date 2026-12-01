@@ -3,9 +3,10 @@
 The model's questions are put to the simulated leaver; its tool calls are answered
 by :class:`InterviewTools`. A message that asks nothing ("Recording that now.") gets
 a nod and is not counted as a question; three in a row end the interview. An empty
-message gets the same nod but does not count towards the end: some models send one
-before a tool call. An answer the
-model records belongs to the turn just before it, where the person confirmed it.
+message is not kept in the conversation and the model is asked again: kept, the
+empty messages teach the model to send more of them. After two in a row it gets a
+short reminder of what it can do. An answer the model records belongs to the turn
+just before it, where the person confirmed it.
 """
 
 import logging
@@ -21,6 +22,11 @@ OPENING = "Hi, I'm ready for the handover interview. I have about an hour."
 STEPS_PER_QUESTION = 4
 NOD = "Sure. What's your next question?"
 WRAP_UP = 3
+REMIND_AFTER = 2
+REMINDER = (
+    "Nothing came through. Ask your next question, call a tool, or end the "
+    "interview with a short summary."
+)
 logger = logging.getLogger(__name__)
 
 
@@ -92,16 +98,24 @@ class AgentInterview:
             [],
         )
         statements = 0
+        empties = 0
         for _ in range(budget * STEPS_PER_QUESTION):
             if len(talk.turns) >= budget or statements >= WRAP_UP:
                 break
             result = self.llm.chat(talk.messages, SPECS)
+            text = result.text.strip()
+            empties = 0 if result.tool_calls or text else empties + 1
             if result.tool_calls:
                 talk.tool_round(result.text, result.tool_calls, tools)
-            elif "?" in result.text:
+            elif not text:
+                if empties >= REMIND_AFTER:
+                    logger.info("Empty messages in a row: reminding the agent")
+                    talk.messages.append({"role": "user", "content": REMINDER})
+                    empties = 0
+            elif "?" in text:
                 statements = 0
-                talk.question_round(result.text.strip(), interviewee)
+                talk.question_round(text, interviewee)
             else:
-                statements += bool(result.text.strip())
-                talk.statement_round(result.text.strip())
+                statements += 1
+                talk.statement_round(text)
         return talk.turns

@@ -1,7 +1,7 @@
 import json
 from dataclasses import replace
 
-from benchmarks.exit_interview.agent_design import AgentInterview
+from benchmarks.exit_interview.agent_design import REMINDER, AgentInterview
 from benchmarks.exit_interview.agent_tools import SPECS, InterviewTools, ToolSources
 from benchmarks.exit_interview.backend import RiskFile
 from llm.base import ChatResult, Message, ToolCall, ToolSpec
@@ -179,7 +179,19 @@ def test_one_statement_gets_a_nod_and_three_end_the_interview() -> None:
     assert len(turns) == 1
 
 
-def test_empty_messages_get_a_nod_but_do_not_end_the_interview() -> None:
+class Recording(Script):
+    def __init__(self, results: list[ChatResult]) -> None:
+        super().__init__(results)
+        self.seen: list[list[Message]] = []
+
+    def chat(
+        self, messages: list[Message], tools: list[ToolSpec] | None = None
+    ) -> ChatResult:
+        self.seen.append(list(messages))
+        return super().chat(messages, tools)
+
+
+def test_empty_messages_do_not_end_the_interview() -> None:
     script = Script(
         [
             ChatResult(text=""),
@@ -195,6 +207,29 @@ def test_empty_messages_get_a_nod_but_do_not_end_the_interview() -> None:
     )
 
     assert leaver.asked == ["Why 37?"]
+
+
+def test_empty_messages_stay_out_of_the_conversation() -> None:
+    script = Recording([ChatResult(text=""), ChatResult(text="Why 37?")])
+
+    AgentInterview(script, "prompt", lambda: InterviewTools(Sources().build())).run(
+        Leaver(), budget=1
+    )
+
+    assert script.seen[1] == script.seen[0]
+
+
+def test_two_empty_messages_in_a_row_bring_a_reminder() -> None:
+    script = Recording(
+        [ChatResult(text=""), ChatResult(text=""), ChatResult(text="Why 37?")]
+    )
+
+    AgentInterview(script, "prompt", lambda: InterviewTools(Sources().build())).run(
+        Leaver(), budget=1
+    )
+
+    added = script.seen[2][len(script.seen[0]) :]
+    assert added == [{"role": "user", "content": REMINDER}]
 
 
 def test_the_agent_sees_the_riskiest_files_but_probes_scan_them_all() -> None:
