@@ -49,6 +49,12 @@ def test_an_answer_the_person_does_not_know_is_left_open() -> None:
     assert prompt.index("If they do not know, record nothing", record) > record
 
 
+def test_every_probe_question_carries_its_file_line_and_link() -> None:
+    rules = interview_prompt().split("\n\n")[2].replace("\n", " ")
+
+    assert "names its file and line and gives its link" in rules
+
+
 def test_the_endpoint_serves_the_same_prompt_and_tools() -> None:
     response = TestClient(app).get("/api/v1/offboarding/interview-prompt")
 

@@ -68,7 +68,10 @@ _RULES = (
     "what the person tells you.\n"
     "- Never judge the person or their code. You are collecting knowledge, not "
     "reviewing work.\n"
-    "- Keep each message short: one question, the line it is about, its link."
+    "- Keep each message short: one question, the line it is about, its link.\n"
+    "- Every question about a probe names its file and line and gives its link, "
+    "also the fifth question in a row about the same file: the record and the "
+    "people who read it later see each question on its own."
 )
 
 
