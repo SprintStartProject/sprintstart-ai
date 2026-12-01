@@ -49,6 +49,30 @@ def test_an_answer_the_person_does_not_know_is_left_open() -> None:
     assert prompt.index("If they do not know, record nothing", record) > record
 
 
+def test_a_long_answer_without_a_reason_is_not_recorded() -> None:
+    prompt = interview_prompt()
+
+    no_reason = prompt.index("If they do not know, record nothing")
+    assert prompt.index("however long the answer is", no_reason) > no_reason
+
+
+def test_file_questions_stop_after_three_answers_from_outside_their_knowledge() -> None:
+    prompt = interview_prompt()
+
+    more_probes = prompt.index(f"`{InterviewTool.KNOWLEDGE_PROBES}` again")
+    assert prompt.index("three answers in a row", more_probes) > more_probes
+
+
+def test_open_topics_come_after_the_files_and_before_the_end() -> None:
+    prompt = interview_prompt()
+
+    files = prompt.index("three answers in a row")
+    topics = prompt.index("what never appears in code")
+    end = prompt.index("End only when the person says they have to go")
+    assert files < topics < end
+    assert "what their coding assistant remembers" in prompt[topics:end]
+
+
 def test_every_probe_question_carries_its_file_line_and_link() -> None:
     rules = interview_prompt().split("\n\n")[2].replace("\n", " ")
 
