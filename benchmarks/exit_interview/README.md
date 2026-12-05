@@ -11,7 +11,8 @@ Measures how much knowledge an exit interview gets out of a leaving person that 
 | `facts.yaml` | The answer key: 45 facts, where each leaves a trace, who knows it, what unlocks its reason. **Never** goes into the built repository. |
 | `personas.yaml` | The people who can be interviewed and what each knows. Felix wrote the FX code and has left. |
 | `simulator.py` | Plays one persona. A fact's reason reaches the model only after a question named it (`unlock` terms), so a vague question can only get a vague answer. |
-| `designs.py` | The interview designs under test. `b0` = the backend's fixed question list. |
+| `designs.py` | The interview designs under test. `b0` = the backend's fixed question list; `b2` = an agent that interviews with the AI service's interview prompt and five tools. |
+| `agent_design.py`, `agent_tools.py`, `ai_service.py` | B2: the tool-calling loop, the tools (departure risk, knowledge probes, records check, record answer, progress) and the AI-service calls behind them. |
 | `judge.py` | An LLM decides which fact each question aims at and which facts each recorded answer states. |
 | `score.py` | Turns judgments into numbers. Deterministic. |
 | `runner.py` | Runs a design, judges and scores it. |
@@ -50,6 +51,7 @@ Each design runs three times by default; the table shows mean ± spread.
    export BENCH_KEYCLOAK_URL=http://localhost:8081/auth BENCH_USER=<pm> BENCH_PASSWORD=<pw>
    PYTHONPATH=src uv run python -m benchmarks.exit_interview.runner --design b0 --runs 3
    ```
+   For `--design b2`, the AI service must run as well (`BENCH_AI_URL`, default `http://localhost:8000`) with the benchmark project indexed; `BENCH_REPO_URL` is the GitHub repository the agent's links point to.
    The simulator and judge use the LLM from `.env`. Transcripts and judgments land in `runs/` (git-ignored), so a score can be checked by hand.
 
 ## Adding a fact

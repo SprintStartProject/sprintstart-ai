@@ -13,6 +13,7 @@ class DesignName(StrEnum):
     """The designs the runner knows."""
 
     B0 = "b0"
+    B2 = "b2"
 
 
 class Interviewee(Protocol):

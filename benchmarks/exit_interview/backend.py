@@ -92,3 +92,30 @@ def interview_plan(settings: BackendSettings, leaver: str, limit: int) -> Interv
     )
     response.raise_for_status()
     return InterviewPlan.model_validate(response.json())
+
+
+class RiskFile(BaseModel):
+    """One file of the backend's risk map for a departure."""
+
+    path: str
+    score: float
+    reasons: list[str] = []
+
+
+class RiskMap(BaseModel):
+    """The backend's risk map: the files a departure puts at risk, riskiest first."""
+
+    files: list[RiskFile]
+
+
+def risk_map(settings: BackendSettings, leaver: str, limit: int) -> RiskMap:
+    """The files whose knowledge leaves with ``leaver``."""
+    url = f"{settings.url}/api/v1/projects/{settings.project}/offboarding/risk"
+    response = httpx.get(
+        url,
+        params={"leaving": leaver, "limit": limit},
+        headers={"Authorization": f"Bearer {settings.token()}"},
+        timeout=TIMEOUT,
+    )
+    response.raise_for_status()
+    return RiskMap.model_validate(response.json())
