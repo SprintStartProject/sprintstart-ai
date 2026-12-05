@@ -89,12 +89,7 @@ def test_a_malformed_generation_answer_is_an_error(raw: str) -> None:
 
 
 def test_the_judge_sees_each_question_with_its_own_excerpts() -> None:
-    drafts = [
-        DraftQuestion("A?", QuestionType.GOTCHA, (Trigger.HOTSPOT,), ()),
-        DraftQuestion("B?", QuestionType.GOTCHA, (Trigger.HOTSPOT,), ()),
-    ]
-
-    user = judge_prompt(drafts, [[Excerpt("a.md", "about A")], []])[1]["content"]
+    user = judge_prompt(["A?", "B?"], [[Excerpt("a.md", "about A")], []])[1]["content"]
 
     assert "Question 0: A?\nExcerpts:\n[a.md] about A" in user
     assert "Question 1: B?\nExcerpts:\n(none)" in user

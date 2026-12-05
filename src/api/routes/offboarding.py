@@ -14,7 +14,13 @@ from api.probe_schemas import (
     KnowledgeProbesResponse,
     ProbeSchema,
 )
+from api.records_schemas import (
+    RecordsCheckRequest,
+    RecordsCheckResponse,
+    RecordsVerdictSchema,
+)
 from corpus.ids import ProjectKey
+from corpus.types import RetrievalFilters
 from insights.interview import (
     InterviewLimits,
     InterviewQuestion,
@@ -23,6 +29,7 @@ from insights.interview import (
 )
 from insights.interview_components import RiskFile
 from insights.probes import SourceFile, find_probes
+from insights.records_check import RecordQuery, Records, check_records
 from llm.base import LLMClient
 from llm.errors import LLMUnavailableError
 from store.base import VectorStore
@@ -106,4 +113,41 @@ def interview_questions(
     return InterviewQuestionsResponse(
         questions=[_to_schema(q) for q in plan.questions],
         answered_by_records=[_to_schema(q) for q in plan.answered_by_records],
+    )
+
+
+@router.post(
+    "/records-check",
+    response_model=RecordsCheckResponse,
+    response_model_by_alias=True,
+    summary="Check whether the project's records already answer interview questions",
+    description=(
+        "Called by the backend before a question is put to a leaver. Each question "
+        "is searched in the project's records, with the file and line it is about "
+        "as a hint; a judge decides from the excerpts alone whether they answer it "
+        "(answered), part of it (partial) or not (open). A why-question counts as "
+        "answered only when an excerpt states the reason. A malformed judge answer "
+        "leaves its questions open."
+    ),
+)
+def records_check(
+    body: RecordsCheckRequest,
+    llm: Annotated[LLMClient, Depends(get_llm)],
+    store: Annotated[VectorStore, Depends(get_store)],
+) -> RecordsCheckResponse:
+    records = Records(llm, store, RetrievalFilters(project_id=body.project_id))
+    queries = [RecordQuery(item.question, item.hint) for item in body.items]
+    try:
+        verdicts = check_records(records, queries)
+    except LLMUnavailableError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    return RecordsCheckResponse(
+        verdicts=[
+            RecordsVerdictSchema(
+                coverage=v.coverage, answer=v.answer, sources=list(v.sources)
+            )
+            for v in verdicts
+        ]
     )
