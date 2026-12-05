@@ -9,6 +9,11 @@ from api.interview_schemas import (
     InterviewQuestionsRequest,
     InterviewQuestionsResponse,
 )
+from api.probe_schemas import (
+    KnowledgeProbesRequest,
+    KnowledgeProbesResponse,
+    ProbeSchema,
+)
 from corpus.ids import ProjectKey
 from insights.interview import (
     InterviewLimits,
@@ -17,6 +22,7 @@ from insights.interview import (
     plan_interview,
 )
 from insights.interview_components import RiskFile
+from insights.probes import SourceFile, find_probes
 from llm.base import LLMClient
 from llm.errors import LLMUnavailableError
 from store.base import VectorStore
@@ -49,6 +55,28 @@ def _to_domain(body: InterviewQuestionsRequest) -> InterviewRequest:
 
 def _to_schema(question: InterviewQuestion) -> InterviewQuestionSchema:
     return InterviewQuestionSchema.model_validate(asdict(question))
+
+
+@router.post(
+    "/knowledge-probes",
+    response_model=KnowledgeProbesResponse,
+    response_model_by_alias=True,
+    summary="Find the lines where a leaver's unwritten knowledge leaves a trace",
+    description=(
+        "Called by the backend's offboarding module with the files of a leaver's "
+        "riskiest areas. Returns magic numbers, warning comments without a reason, "
+        "unexplained settings and disabled tests, strongest first, each with its "
+        "line so an interview can ask about it and link to it. Deterministic, no "
+        "model involved; the files are sent because the index does not keep them "
+        "line for line."
+    ),
+)
+def knowledge_probes(body: KnowledgeProbesRequest) -> KnowledgeProbesResponse:
+    files = [SourceFile(f.repository, f.path, f.content) for f in body.files]
+    probes = find_probes(files, body.limit)
+    return KnowledgeProbesResponse(
+        probes=[ProbeSchema.model_validate(asdict(p)) for p in probes]
+    )
 
 
 @router.post(
