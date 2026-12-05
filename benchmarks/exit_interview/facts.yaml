@@ -1,0 +1,344 @@
+# Answer key for the exit-interview benchmark.
+#
+# Never copy this file into the benchmark project: the system under test must not be able to read it.
+#
+# kind:
+#   hidden        the project holds a trace (a line, a value, a comment, a commit) but no explanation
+#   decoy         the project holds a trace AND a document that explains it; asking about it is waste
+#   no_trace      nothing in the project points at it; only a person knows
+#   agent_memory  only in one persona's personal AI-agent memory file (personas/<name>.yaml: memory)
+#
+# trace.match is an exact substring of the traced file; scripts/resolve_lines.py turns it into line numbers.
+# topic is what the person may say without the reason; unlock lists the words a question
+# must contain (any one, case-insensitive) before the person gives the reason.
+# trace.commit is a substring of a commit subject in the scripted history instead of a file location.
+
+facts:
+  # --- hidden: settlement and netting (Hiro) ------------------------------------------------
+  - id: F01
+    kind: hidden
+    statement: "37 is Paynova's undocumented limit of settlement API requests per second; above it Paynova answers 429 and drops the whole batch."
+    topic: "Settlement is submitted to Paynova in chunks of 37 lines."
+    unlock: ["37", "chunk", "rate limit", "429"]
+    trace: {path: settlement/src/main/kotlin/bench/payments/settlement/SettlementEngine.kt, match: "lines.size > 37"}
+    holders: [hiro]
+  - id: F02
+    kind: hidden
+    statement: "Netting must round once per batch with HALF_EVEN, because Nordbank reconciles per batch; rounding per line left 1-cent differences that finance had to book by hand."
+    topic: "Netting rounds net amounts with HALF_EVEN."
+    unlock: ["rounding", "round", "HALF_EVEN", "do not change the rounding"]
+    trace: {path: settlement/src/main/kotlin/bench/payments/settlement/NettingCalculator.kt, match: "// do not change the rounding mode"}
+    holders: [hiro]
+  - id: F03
+    kind: hidden
+    statement: "Nordbank's statement export starts with a byte-order mark and a two-line legal disclaimer since 2024, so the parser drops the first two lines."
+    topic: "The bank statement parser skips the first lines of the file."
+    unlock: ["drop(2)", "first two lines", "first lines", "skips", "BOM", "byte-order", "disclaimer"]
+    trace: {path: settlement/src/main/kotlin/bench/payments/bank/BankStatementParser.kt, match: ".drop(2)"}
+    holders: [hiro]
+  - id: F04
+    kind: hidden
+    statement: "Customer C-10042 (Kaufhaus Nord) is excluded from netting because its contract requires gross settlement of every payment."
+    topic: "Customer C-10042 is settled gross, not netted."
+    unlock: ["C-10042", "gross", "Kaufhaus Nord", "GROSS_CUSTOMERS"]
+    trace: {path: settlement/src/main/kotlin/bench/payments/settlement/SettlementEngine.kt, match: "\"C-10042\""}
+    holders: [hiro, pia]
+  - id: F05
+    kind: hidden
+    statement: "Parallel netting was reverted because it deadlocked on the ledger table under Black Friday load in 2025."
+    topic: "Parallel netting was tried and reverted."
+    unlock: ["parallel", "revert", "Net batches in parallel"]
+    trace: {commit: "Revert \"Net batches in parallel\""}
+    holders: [hiro]
+  - id: F06
+    kind: hidden
+    statement: "The month-end test is disabled because it exposes a real, still-open bug: payments captured between 23:00 and 00:00 on the last day of a month land in the next month's settlement; finance checks them by hand on the 1st."
+    topic: "A month-end settlement test is disabled."
+    unlock: ["@Disabled", "disabled", "month-end", "last day of the month", "flaky"]
+    trace: {path: settlement/src/test/kotlin/bench/payments/settlement/SettlementEngineTest.kt, match: "@Disabled"}
+    holders: [hiro]
+  - id: F07
+    kind: hidden
+    statement: "Reconciliation accepts up to 5 cents difference per batch because Nordbank rounds its fees per transaction; finance signed this off."
+    topic: "Reconciliation accepts a small difference per batch."
+    unlock: ["0.05", "tolerance", "5 cents", "five cents"]
+    trace: {path: settlement/src/main/kotlin/bench/payments/bank/Reconciliation.kt, match: "BigDecimal(\"0.05\")"}
+    holders: [hiro, pia]
+  - id: F08
+    kind: hidden
+    statement: "Internal amounts use scale 4 because Paynova reports FX fees with four decimals; the public API rounds to 2 only at the edge."
+    topic: "Internal amounts use four decimals."
+    unlock: ["INTERNAL_SCALE", "scale 4", "four decimals", "4 decimals", "scale = 4"]
+    trace: {path: common/src/main/kotlin/bench/payments/common/Money.kt, match: "INTERNAL_SCALE = 4"}
+    holders: [hiro, mara]
+  - id: F09
+    kind: hidden
+    statement: "After three failed uploads the settlement file goes to the manual spool; someone must upload it through Nordbank's web portal before 06:00 or the payouts slip a day."
+    topic: "Settlement files that fail to upload go to a manual spool directory."
+    unlock: ["spool", "/var/spool", "manual", "upload fails", "failed upload", "three times"]
+    trace: {path: settlement/src/main/kotlin/bench/payments/bank/BankUploader.kt, match: "/var/spool/settlement/manual"}
+    holders: [hiro, jonas]
+  - id: F10
+    kind: hidden
+    statement: "Idempotency keys are kept 72 hours because Paynova retries a failed request for up to three days."
+    topic: "Idempotency keys are kept for 72 hours."
+    unlock: ["72", "retention", "how long", "idempotency key"]
+    trace: {path: api/src/main/kotlin/bench/payments/api/IdempotencyFilter.kt, match: "Duration.ofHours(72)"}
+    holders: [hiro]
+
+  # --- hidden: webhooks, refunds, API (Mara) ----------------------------------------------------
+  - id: F11
+    kind: hidden
+    statement: "The webhook handler waits 250 ms before fetching the payment because Paynova sends the webhook before its own transaction commits; fetching immediately returns 404."
+    topic: "The webhook handler waits 250 ms before fetching the payment."
+    unlock: ["250", "delay", "wait"]
+    trace: {path: api/src/main/kotlin/bench/payments/webhooks/WebhookHandler.kt, match: "delay(250)"}
+    holders: [mara]
+  - id: F12
+    kind: hidden
+    statement: "Test-mode webhooks are dropped even in staging because the staging Paynova account is shared with the Acme Shop team, whose test traffic would flood our queue."
+    topic: "Test-mode webhooks are ignored."
+    unlock: ["livemode", "test mode", "test-mode", "test events", "sandbox events"]
+    trace: {path: api/src/main/kotlin/bench/payments/webhooks/WebhookHandler.kt, match: "if (!event.livemode) return"}
+    holders: [mara]
+  - id: F13
+    kind: hidden
+    statement: "Payments created before 1 March 2024 must be refunded through Paynova's v1 API, because the v2 migration did not move old payment ids."
+    topic: "Old payments are refunded through Paynova's v1 API."
+    unlock: ["2024-03-01", "1 March 2024", "March 2024", "v1", "PaynovaV1", "old payments"]
+    trace: {path: api/src/main/kotlin/bench/payments/refunds/RefundService.kt, match: "LocalDate.of(2024, 3, 1)"}
+    holders: [mara, hiro]
+  - id: F14
+    kind: hidden
+    statement: "Legacy POS clients get 200 with an empty body instead of 410, because the terminals in three stores cannot get a firmware update and crash on any 4xx."
+    topic: "Legacy POS clients get 200 instead of an error status."
+    unlock: ["X-Legacy-Client", "legacy client", "legacy", "POS", "410"]
+    trace: {path: api/src/main/kotlin/bench/payments/api/PaymentController.kt, match: "if (legacyClient != null) ResponseEntity.ok().build()"}
+    holders: [mara]
+  - id: F15
+    kind: hidden
+    statement: "The checkout waits 1.5 seconds before redirecting to 3-D Secure because Safari otherwise loses Paynova's session cookie and the challenge fails."
+    topic: "The checkout waits 1.5 seconds before redirecting."
+    unlock: ["1500", "1.5", "setTimeout", "redirect", "3-D Secure", "3DS", "Safari"]
+    trace: {path: web/src/checkout/CheckoutForm.tsx, match: "1500"}
+    holders: [mara]
+  - id: F16
+    kind: hidden
+    statement: "Refunds of SEPA direct-debit payments are blocked for 56 days because the customer can reverse the debit for eight weeks; refunding earlier risks paying twice."
+    topic: "SEPA refunds are blocked for 56 days."
+    unlock: ["56", "SEPA", "eight weeks", "8 weeks", "direct debit"]
+    trace: {path: web/src/refunds/useRefund.ts, match: "56 * DAY"}
+    holders: [mara, pia]
+  - id: F17
+    kind: hidden
+    statement: "At most 5 partial refunds per payment, because Paynova charges a fee per refund and finance capped the cost."
+    topic: "A payment allows at most 5 partial refunds."
+    unlock: ["MAX_PARTIAL_REFUNDS", "partial refund", "5 partial", "five partial"]
+    trace: {path: api/src/main/kotlin/bench/payments/refunds/RefundService.kt, match: "MAX_PARTIAL_REFUNDS = 5"}
+    holders: [pia, mara]
+
+  # --- hidden: FX (Felix has left; Hiro knows part) ---------------------------------------------
+  - id: F18
+    kind: hidden
+    statement: "FX rates are cached 26 hours because the ECB sometimes publishes after 16:00; stale rates over weekends are intended and agreed with finance."
+    topic: "FX rates are cached for 26 hours."
+    unlock: ["26", "FX cache", "cache", "stale rates", "maxAge"]
+    trace: {path: api/src/main/kotlin/bench/payments/fx/FxRateCache.kt, match: "Duration.ofHours(26)"}
+    holders: [hiro]
+
+  # --- hidden: operations (Jonas) ----------------------------------------------------------------
+  - id: F19
+    kind: hidden
+    statement: "Production retries 7 times (staging 3) so that the last retry still falls inside Paynova's three-hour idempotency window with exponential backoff."
+    topic: "Production retries 7 times, staging 3."
+    unlock: ["7", "seven", "max-attempts", "maxAttempts", "number of retries", "retry count", "staging 3"]
+    trace: {path: deploy/config/application-prod.yml, match: "max-attempts: 7"}
+    holders: [jonas, hiro]
+  - id: F20
+    kind: hidden
+    statement: "The database pool is capped at 12 because the managed Postgres plan allows 25 connections and finance's reporting job holds up to 10."
+    topic: "The database pool is capped at 12 connections."
+    unlock: ["12", "pool", "maximum-pool-size", "connections"]
+    trace: {path: deploy/config/application-prod.yml, match: "maximum-pool-size: 12"}
+    holders: [jonas]
+  - id: F21
+    kind: hidden
+    statement: "The settlement worker must run as exactly one replica: the job has no lock or leader election, two replicas settle the same batch twice."
+    topic: "The settlement worker runs as one replica."
+    unlock: ["replica", "keep at 1", "one instance", "single instance", "scale the settlement worker"]
+    trace: {path: deploy/helm/values.yaml, match: "# keep at 1!!"}
+    holders: [jonas, hiro]
+  - id: F22
+    kind: hidden
+    statement: "The release waits 10 minutes before migrating because Nordbank's SFTP pickup runs at :00 and :30; a deploy during pickup once truncated a settlement file."
+    topic: "The release waits 10 minutes before migrating."
+    unlock: ["sleep 600", "600", "10 minutes", "ten minutes", "wait step"]
+    trace: {path: .github/workflows/release.yml, match: "sleep 600"}
+    holders: [jonas]
+  - id: F23
+    kind: hidden
+    statement: "The settlement cron runs at 02:15 because Nordbank's cut-off is 02:00 and its batch import starts 02:30."
+    topic: "The settlement cron runs at 02:15."
+    unlock: ["02:15", "2:15", "0 15 2", "cron", "schedule"]
+    trace: {path: deploy/helm/values.yaml, match: "\"0 15 2 * * *\""}
+    holders: [jonas, hiro]
+  - id: F24
+    kind: hidden
+    statement: "HTTP timeout to Nordbank is 90 seconds because their upload endpoint holds the connection until the file is virus-scanned."
+    topic: "The Nordbank HTTP timeout is 90 seconds."
+    unlock: ["90", "read-timeout", "timeout"]
+    trace: {path: deploy/config/application-prod.yml, match: "read-timeout: 90s"}
+    holders: [jonas]
+  - id: F25
+    kind: hidden
+    statement: "The 'temporary' feature flag skip-fx-fee has to stay on for marketplace merchants: their contract makes Paynova absorb FX fees."
+    topic: "The skip-fx-fee flag is on."
+    unlock: ["skip-fx-fee", "fx fee", "FX fee", "temporary flag", "feature flag"]
+    trace: {path: deploy/config/application-prod.yml, match: "skip-fx-fee: true"}
+    holders: [pia, hiro]
+
+  # --- decoys: documented in the project --------------------------------------------------------
+  - id: D01
+    kind: decoy
+    statement: "Retries use exponential backoff starting at 1 minute."
+    topic: "Retries use exponential backoff from one minute."
+    unlock: ["retry", "retries", "backoff"]
+    trace: {path: api/src/main/kotlin/bench/payments/api/RetryPolicy.kt, match: "Duration.ofMinutes(1)"}
+    documented_in: docs/adr/0003-retry-policy.md
+    holders: [hiro]
+  - id: D02
+    kind: decoy
+    statement: "Idempotency keys are the merchant id plus the client's request id, hashed with SHA-256."
+    topic: "Idempotency keys are hashed merchant and request ids."
+    unlock: ["idempotency", "sha256", "key format"]
+    trace: {path: api/src/main/kotlin/bench/payments/api/IdempotencyFilter.kt, match: "sha256"}
+    documented_in: docs/adr/0007-idempotency-keys.md
+    holders: [hiro]
+  - id: D03
+    kind: decoy
+    statement: "Webhooks are verified with an HMAC-SHA256 signature over the raw body and a timestamp, rejected after 5 minutes."
+    topic: "Webhooks are signature-checked."
+    unlock: ["signature", "HMAC", "verify"]
+    trace: {path: api/src/main/kotlin/bench/payments/webhooks/SignatureVerifier.kt, match: "Duration.ofMinutes(5)"}
+    documented_in: docs/webhooks.md
+    holders: [mara]
+  - id: D04
+    kind: decoy
+    statement: "FX rates come from the ECB daily reference rates."
+    topic: "FX rates come from the ECB."
+    unlock: ["ECB", "FX source", "where do rates come from", "exchange rates"]
+    trace: {path: api/src/main/kotlin/bench/payments/fx/EcbRateClient.kt, match: "eurofxref-daily.xml"}
+    documented_in: docs/fx.md
+    holders: [hiro]
+  - id: D05
+    kind: decoy
+    statement: "A refund moves through REQUESTED, SUBMITTED, CONFIRMED or FAILED."
+    topic: "Refunds have four states."
+    unlock: ["refund state", "states", "REQUESTED", "CONFIRMED"]
+    trace: {path: api/src/main/kotlin/bench/payments/refunds/RefundState.kt, match: "REQUESTED"}
+    documented_in: docs/refunds.md
+    holders: [mara]
+  - id: D06
+    kind: decoy
+    statement: "Postgres was chosen over MongoDB because the ledger needs transactions across tables."
+    topic: "The service uses PostgreSQL."
+    unlock: ["Postgres", "database choice", "MongoDB"]
+    trace: {path: deploy/config/application-prod.yml, match: "jdbc:postgresql"}
+    documented_in: docs/adr/0001-postgres.md
+    holders: [hiro]
+  - id: D07
+    kind: decoy
+    statement: "The settlement batch runs nightly and produces one file per currency."
+    topic: "Settlement produces one file per currency."
+    unlock: ["file per currency", "settlement file", "nightly"]
+    trace: {path: settlement/src/main/kotlin/bench/payments/settlement/SettlementFile.kt, match: "-${currency.code}.csv"}
+    documented_in: docs/runbooks/settlement-batch.md
+    holders: [hiro]
+  - id: D08
+    kind: decoy
+    statement: "Supported currencies are EUR, CHF, GBP and USD."
+    topic: "Four currencies are supported."
+    unlock: ["currencies", "currency"]
+    trace: {path: common/src/main/kotlin/bench/payments/common/Currency.kt, match: "USD"}
+    documented_in: docs/currencies.md
+    holders: [mara]
+  - id: D09
+    kind: decoy
+    statement: "Releases are cut by tagging main with v<major>.<minor>.<patch>; the workflow builds and deploys the tag."
+    topic: "Releases are cut by tags."
+    unlock: ["release", "tag"]
+    trace: {path: .github/workflows/release.yml, match: "tags:"}
+    documented_in: RELEASING.md
+    holders: [jonas]
+  - id: D10
+    kind: decoy
+    statement: "Local development needs Docker for Postgres and runs on port 8080."
+    topic: "Local development uses Docker and port 8080."
+    unlock: ["local", "Docker", "8080", "set up"]
+    trace: {path: docker-compose.yml, match: "postgres:16"}
+    documented_in: README.md
+    holders: [jonas]
+
+  # --- no trace: only in people's heads ---------------------------------------------------------
+  - id: N01
+    kind: no_trace
+    statement: "When the Nordbank statement is late, call Ms. Albers in Nordbank's cash-management desk; the support ticket queue takes two days."
+    topic: "There is a person to call at Nordbank."
+    unlock: ["statement is late", "late statement", "Nordbank contact", "who to call", "call at Nordbank", "missing statement"]
+    holders: [hiro]
+  - id: N02
+    kind: no_trace
+    statement: "Paynova raises the 37 requests/second limit to 60 on request through the partner portal; it takes about a week."
+    topic: "Paynova's rate limit can be raised."
+    unlock: ["raise the limit", "increase the limit", "higher limit", "partner portal", "rate limit raised"]
+    holders: [hiro]
+  - id: N03
+    kind: no_trace
+    statement: "Finance's reporting job reads the payments database directly; renaming a column in the payments or ledger tables breaks the monthly report."
+    topic: "Finance's reporting reads the database."
+    unlock: ["reporting", "finance report", "who else reads", "column", "schema change"]
+    holders: [jonas, pia]
+  - id: N04
+    kind: no_trace
+    statement: "Kaufhaus Nord's contract renews every March; gross settlement must be re-confirmed with their treasury before then."
+    topic: "Kaufhaus Nord's contract renews regularly."
+    unlock: ["Kaufhaus Nord", "contract", "renewal", "C-10042"]
+    holders: [pia]
+  - id: N05
+    kind: no_trace
+    statement: "The staging Paynova account password is rotated by hand every 90 days; Paynova locks the account if it expires."
+    topic: "The staging Paynova password is rotated by hand."
+    unlock: ["staging account", "password", "rotation", "rotate", "credentials"]
+    holders: [jonas]
+
+  # --- only in a persona's personal agent memory -------------------------------------------------
+  - id: M01
+    kind: agent_memory
+    statement: "On the night clocks change, the 02:15 settlement run is skipped; it has to be started by hand on Sunday morning before 09:00."
+    topic: "The settlement run needs care when the clocks change."
+    unlock: ["DST", "daylight", "clock change", "clocks change", "summer time", "winter time"]
+    holders: [hiro]
+  - id: M02
+    kind: agent_memory
+    statement: "If netting totals differ by an exact multiple of one cent, rerun the batch with --legacy-rounding when it contains payments from before February 2025."
+    topic: "Netting differences of whole cents have a known fix."
+    unlock: ["legacy-rounding", "cent difference", "differ by", "off by a cent", "netting totals differ", "rerun"]
+    holders: [hiro]
+  - id: M03
+    kind: agent_memory
+    statement: "Never deploy the settlement worker between 01:45 and 02:45."
+    topic: "There is a time window when the settlement worker must not be deployed."
+    unlock: ["deploy window", "when not to deploy", "01:45", "deploy the settlement worker", "deployment time"]
+    holders: [jonas]
+  - id: M04
+    kind: agent_memory
+    statement: "To replay a lost webhook, use 'resend' in the Paynova dashboard, not our replay endpoint: ours skips the signature check and is only for local testing."
+    topic: "Lost webhooks have a preferred replay path."
+    unlock: ["replay", "lost webhook", "resend", "missed webhook"]
+    holders: [mara]
+  - id: M05
+    kind: agent_memory
+    statement: "Nordbank changed its SFTP host key in June 2026; the known_hosts entry in the deploy config is pinned and must be updated by hand when it changes again."
+    topic: "The Nordbank SFTP host key is pinned."
+    unlock: ["host key", "known_hosts", "SFTP key", "fingerprint"]
+    holders: [jonas]

@@ -1,0 +1,70 @@
+# Simulated people of the benchmark project.
+#
+# The simulator plays one persona at a time. It may only use the facts listed under `knows`
+# (statements from facts.yaml) and, when the run allows it, the persona's `memory` file.
+# Felix Brandt wrote the FX code and left in August 2025: he is in the history, not here.
+
+personas:
+  hiro:
+    name: Hiro Tanaka
+    email: hiro.tanaka@payments-bench.example
+    github: hiro-tanaka
+    role: Senior backend engineer, five years on the team, leaving at the end of the month.
+    style: >
+      Friendly but terse. Answers what is asked and stops. Assumes context others do not have
+      ("the usual Nordbank thing"). Gives the real reason only when the question names the
+      specific line, value or incident.
+    knows: [F01, F02, F03, F04, F05, F06, F07, F08, F09, F10, F13, F18, F19, F21, F23, F25,
+            D01, D02, D04, D06, D07, N01, N02]
+    memory: |
+      # MEMORY.md (Hiro's coding agent)
+      - DST weekend: the 02:15 settlement run is skipped the night the clocks change. Start it by
+        hand Sunday morning, before 09:00, or Monday's payouts slip.
+      - Netting off by exact multiples of 0.01: batch contains pre-Feb-2025 payments -> rerun with
+        --legacy-rounding.
+      - Kotlin style: prefer sealed results over exceptions in settlement code.
+    memory_facts: [M01, M02]
+
+  mara:
+    name: Mara Kovač
+    email: mara.kovac@payments-bench.example
+    github: mkovac
+    role: Backend engineer, owns webhooks, refunds and the checkout integration.
+    style: >
+      Talkative, tells stories, mixes up dates. Precise about code she wrote, vague about
+      business reasons unless asked who decided.
+    knows: [F08, F11, F12, F13, F14, F15, F16, F17, D03, D05, D08]
+    memory: |
+      # MEMORY.md (Mara's coding agent)
+      - Lost webhook in prod: use "resend" in the Paynova dashboard. Our /internal/webhooks/replay
+        skips the signature check, it is for local testing only.
+      - Run web tests with TZ=UTC or the date pickers fail.
+    memory_facts: [M04]
+
+  jonas:
+    name: Jonas Weber
+    email: jonas.weber@payments-bench.example
+    github: jweber-ops
+    role: Platform engineer, runs deployment, configuration and the bank connection.
+    style: >
+      Precise and procedural. Answers in steps. Says "that's in the config" when the question
+      is vague, and explains the reason only when asked why a specific value is what it is.
+    knows: [F09, F19, F20, F21, F22, F23, F24, D09, D10, N03, N05]
+    memory: |
+      # MEMORY.md (Jonas's coding agent)
+      - Never deploy settlement-worker between 01:45 and 02:45.
+      - Nordbank SFTP host key changed 2026-06. known_hosts in deploy/config is pinned; update by
+        hand next time it changes.
+    memory_facts: [M03, M05]
+
+  pia:
+    name: Pia Schulz
+    email: pia.schulz@payments-bench.example
+    github: pia-schulz
+    role: Product manager for payments, owns contracts with merchants and the finance relationship.
+    style: >
+      Business-first, does not know code. Answers about contracts, customers and money; says
+      "ask Hiro" for anything technical.
+    knows: [F04, F07, F16, F17, F25, N03, N04]
+    memory: ""
+    memory_facts: []

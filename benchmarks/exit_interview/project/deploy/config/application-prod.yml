@@ -1,0 +1,45 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://payments-db.internal:5432/payments
+    username: payments
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 12
+      connection-timeout: 5s
+
+server:
+  port: 8080
+  shutdown: graceful
+
+paynova:
+  base-url: https://api.paynova.example
+  api-key: ${PAYNOVA_API_KEY}
+  v1-api-key: ${PAYNOVA_V1_API_KEY}
+  webhook-secret: ${PAYNOVA_WEBHOOK_SECRET}
+
+payment:
+  retry:
+    max-attempts: 7
+    first-delay: 1m
+    multiplier: 2.0
+
+bank:
+  sftp-host: sftp.nordbank.example
+  upload-dir: /inbound/settlement
+  http:
+    connect-timeout: 5s
+    read-timeout: 90s
+  known-hosts: /etc/payments/known_hosts
+
+settlement:
+  cron: ${SETTLEMENT_CRON}
+
+features:
+  skip-fx-fee: true
+  new-refund-page: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
