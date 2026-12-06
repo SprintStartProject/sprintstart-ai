@@ -6,6 +6,9 @@ from fastapi.testclient import TestClient
 
 from api.app import app
 from api.dependencies import get_llm, get_store
+from corpus.ids import ProjectKey
+from insights.interview import InterviewLimits, InterviewPlan, InterviewRequest
+from insights.interview_components import RiskFile
 from llm.base import Message
 from llm.errors import LLMUnavailableError
 from tests.stubs.llm import StubLLMClient
@@ -105,3 +108,38 @@ def test_an_unavailable_model_answers_503(client_for: ClientFor) -> None:
     response = client_for(_DownLLM()).post(_URL, json=_BODY)
 
     assert response.status_code == 503
+
+
+def test_every_field_of_the_request_reaches_the_planner(
+    client_for: ClientFor, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[InterviewRequest] = []
+
+    def plan(_llm: object, _store: object, request: InterviewRequest) -> InterviewPlan:
+        seen.append(request)
+        return InterviewPlan(questions=[], answered_by_records=[])
+
+    monkeypatch.setattr("api.routes.offboarding.plan_interview", plan)
+    body = {**_BODY, "maxComponents": 3, "perComponent": 2}
+
+    client_for(_TwoStepLLM()).post(_URL, json=body)
+
+    assert seen == [
+        InterviewRequest(
+            project=ProjectKey("p1"),
+            files=[
+                RiskFile(
+                    repository="github:acme/app",
+                    path="src/auth/Login.kt",
+                    level="ORPHANED",
+                    score=0.9,
+                    kind="CODE",
+                    hotspot=0.7,
+                    abandoned_share=0.2,
+                    coupled_with=("src/auth/Token.kt",),
+                    reasons=("Nobody who knows it is left.",),
+                )
+            ],
+            limits=InterviewLimits(max_components=3, per_component=2),
+        )
+    ]
