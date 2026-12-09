@@ -37,6 +37,19 @@ Measures how much knowledge an exit interview gets out of a leaving person that 
 
 Each design runs three times by default; the table shows mean ± spread.
 
+### Packet metrics
+
+For designs that record structured knowledge packets (`Turn.packet`, see `packets.py`), `packet_score.py` adds a second table. The judge grades the packet's statement exactly like a recorded answer.
+
+| Metric | Definition |
+| --- | --- |
+| `fidelity` | Share of packets whose statement states at least one fact correctly. |
+| `anchor (file)` / `anchor (line)` | Of packets whose fact has a file trace: share anchored to that file, and to a line within ±3. |
+| `subject` | Share of packets filed under the person who was interviewed. |
+| person recall | `person_recall` searches each fact's topic in a `PacketIndex`, naming the person and not, and returns the share of facts found by each. The gap is what structure buys over a flat search. |
+
+`person_recall` needs a `PacketIndex` (`search(query, person, limit)`); the runner does not run it until a real knowledge store exists to plug in.
+
 ## Running it
 
 1. Build the project repository and push it to GitHub:
