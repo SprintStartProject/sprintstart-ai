@@ -27,6 +27,7 @@ every hop because the persona is rebuilt on every hop:
 
 from collections.abc import Collection
 
+from buddy.interview_persona import interview_prompt
 from buddy.persona_clauses import (
     APP_GUIDE_CLAUSE,
     ARRIVAL_CLAUSE,
@@ -93,6 +94,7 @@ def build_persona(
     *,
     capabilities_enabled: bool = True,
     team_mode: bool = False,
+    interview_mode: bool = False,
 ) -> str:
     """Assembles the persona for one reader of the buddy.
 
@@ -109,11 +111,16 @@ def build_persona(
             offering what it cannot do.
         team_mode: True when the reader is a project's manager asking about that
             project's team, rather than a hire asking about their own onboarding.
+        interview_mode: True when the reader is a leaving person and the agent is
+            running their exit interview: the persona is then the interview prompt
+            and nothing of the buddy's own.
 
     Returns:
         The system prompt, without any conversation summary appended.
     """
     available = set(tool_names)
+    if interview_mode:
+        return interview_prompt()
     if team_mode:
         return team_persona(available, capabilities_enabled)
     if not capabilities_enabled:
