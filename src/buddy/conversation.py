@@ -24,12 +24,14 @@ def _persona_prompt(
     vocabulary: Vocabulary,
     capabilities_enabled: bool,
     team_mode: bool,
+    interview_mode: bool,
 ) -> str:
     persona = build_persona(
         tool_names,
         vocabulary,
         capabilities_enabled=capabilities_enabled,
         team_mode=team_mode,
+        interview_mode=interview_mode,
     )
     # Every mode and every hop: the fence is applied to every user message, so the
     # rule for reading it has to be in front of the model whenever one is.
@@ -52,6 +54,7 @@ def ensure_persona(
     vocabulary: Vocabulary,
     capabilities_enabled: bool,
     team_mode: bool,
+    interview_mode: bool = False,
 ) -> list[Message]:
     # The system message a resume carries is replaced, not kept: only its summary
     # survives. So both modes have to arrive on every hop -- a hop that dropped one
@@ -70,6 +73,7 @@ def ensure_persona(
             vocabulary,
             capabilities_enabled,
             team_mode,
+            interview_mode,
         ),
     )
     return [persona_msg, *rest]

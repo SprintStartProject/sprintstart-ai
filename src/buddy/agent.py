@@ -62,6 +62,7 @@ def stream_agent_turn(
     capabilities_enabled: bool = True,
     team_mode: bool = False,
     filters: RetrievalFilters | None = None,
+    interview_mode: bool = False,
 ) -> Iterator[AgentStreamEvent]:
     """Runs one agent turn, yielding what the model does as it does it.
 
@@ -112,6 +113,7 @@ def stream_agent_turn(
         capabilities_enabled,
         team_mode,
         filters,
+        interview_mode,
     )
     yield from Turn(request).run()
 
@@ -128,6 +130,7 @@ def run_agent_turn(
     capabilities_enabled: bool = True,
     team_mode: bool = False,
     filters: RetrievalFilters | None = None,
+    interview_mode: bool = False,
 ) -> AgentTurnResult:
     """Runs one agent turn to its outcome; see ``stream_agent_turn`` for the rules.
 
@@ -147,6 +150,7 @@ def run_agent_turn(
         capabilities_enabled=capabilities_enabled,
         team_mode=team_mode,
         filters=filters,
+        interview_mode=interview_mode,
     ):
         if isinstance(event, AgentTurnResult):
             outcome = event

@@ -113,6 +113,7 @@ class _TurnOptions(TypedDict):
     capabilities_enabled: bool
     team_mode: bool
     filters: RetrievalFilters | None
+    interview_mode: bool
 
 
 def _turn_options(
@@ -126,6 +127,7 @@ def _turn_options(
         capabilities_enabled=body.capabilities_enabled,
         team_mode=body.team_mode,
         filters=_narrowing(body),
+        interview_mode=body.interview_mode,
     )
 
 
