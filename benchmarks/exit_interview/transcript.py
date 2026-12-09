@@ -5,12 +5,15 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
+from benchmarks.exit_interview.packets import Packet
+
 
 class Turn(BaseModel):
     """One question to the simulated leaver and what came back.
 
     ``recorded`` is what the interview stored as knowledge from this turn, or None
-    when it stored nothing (a follow-up, a skipped probe).
+    when it stored nothing (a follow-up, a skipped probe). ``packet`` is the same
+    knowledge as a structured packet, for designs that record packets.
     """
 
     question: str
@@ -18,6 +21,7 @@ class Turn(BaseModel):
     files: list[str] = []
     link: str | None = None
     recorded: str | None = None
+    packet: Packet | None = None
     asked_at: datetime
     answered_at: datetime
 

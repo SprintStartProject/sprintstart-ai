@@ -32,6 +32,11 @@ from benchmarks.exit_interview.catalog import (
 )
 from benchmarks.exit_interview.designs import Design, DesignName, FixedQuestionList
 from benchmarks.exit_interview.judge import Judge, Judgment, LLMJudge, unlocked_only
+from benchmarks.exit_interview.packet_score import (
+    PacketScore,
+    packet_table,
+    score_packets,
+)
 from benchmarks.exit_interview.retrying import RetryingLLM
 from benchmarks.exit_interview.score import RunScore, Scope, score_run, table
 from benchmarks.exit_interview.simulator import Simulator
@@ -160,12 +165,16 @@ def main(argv: list[str] | None = None) -> None:
     scope = scope_for(config)
     judge = LLMJudge(llm, list(load_facts().values()))
     scores: list[RunScore] = []
+    packet_scores: list[PacketScore] = []
     for run in range(config.first_run, config.first_run + config.runs):
         transcript = interview(config, design, llm, run)
         judgments = judge_and_save(transcript, judge, config.out)
         scores.append(score_run(transcript, judgments, scope))
         print(f"run {run}: {scores[-1].model_dump_json()}")
+        packet_scores.append(score_packets(transcript, judgments, scope))
     print(table(config.design.value, scores))
+    if any(s.packets for s in packet_scores):
+        print(packet_table(config.design.value, packet_scores))
 
 
 if __name__ == "__main__":
