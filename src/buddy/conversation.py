@@ -5,6 +5,7 @@ message, so a resume needs nothing re-sent beyond the window."""
 
 from collections.abc import Collection
 
+from buddy.interview_persona import interview_prompt
 from buddy.persona import build_persona
 from buddy.query_fence import QUERY_FENCE_NOTE
 from buddy.vocabulary import Vocabulary
@@ -26,12 +27,15 @@ def _persona_prompt(
     team_mode: bool,
     interview_mode: bool,
 ) -> str:
-    persona = build_persona(
-        tool_names,
-        vocabulary,
-        capabilities_enabled=capabilities_enabled,
-        team_mode=team_mode,
-        interview_mode=interview_mode,
+    persona = (
+        interview_prompt()
+        if interview_mode
+        else build_persona(
+            tool_names,
+            vocabulary,
+            capabilities_enabled=capabilities_enabled,
+            team_mode=team_mode,
+        )
     )
     # Every mode and every hop: the fence is applied to every user message, so the
     # rule for reading it has to be in front of the model whenever one is.

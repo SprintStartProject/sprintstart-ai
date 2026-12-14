@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 
 from api.dependencies import get_llm, get_source_state_store, get_store
+from api.interview_agent_schemas import InterviewAgentRequest
 from api.schemas import (
     BuddyAgentMessageSchema,
     BuddyAgentRequest,
@@ -117,7 +118,7 @@ class _TurnOptions(TypedDict):
 
 
 def _turn_options(
-    body: BuddyAgentRequest, source_state: SourceStateStore
+    body: InterviewAgentRequest, source_state: SourceStateStore
 ) -> _TurnOptions:
     return _TurnOptions(
         exclusions=source_state.get_exclusions(),
@@ -172,7 +173,7 @@ def _agent_response(result: AgentTurnResult) -> BuddyAgentResponse:
     responses={422: {"model": ValidationErrorResponse}},
 )
 def buddy_agent(
-    body: BuddyAgentRequest,
+    body: InterviewAgentRequest,
     llm: LLMClient = Depends(get_llm),
     store: VectorStore = Depends(get_store),
     source_state: SourceStateStore = Depends(get_source_state_store),
@@ -213,7 +214,7 @@ def buddy_agent(
     responses={422: {"model": ValidationErrorResponse}},
 )
 def buddy_agent_stream(
-    body: BuddyAgentRequest,
+    body: InterviewAgentRequest,
     llm: LLMClient = Depends(get_llm),
     store: VectorStore = Depends(get_store),
     source_state: SourceStateStore = Depends(get_source_state_store),
