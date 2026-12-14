@@ -75,6 +75,7 @@ class Request:
     capabilities_enabled: bool
     team_mode: bool
     filters: RetrievalFilters | None
+    interview_mode: bool = False
 
 
 class Turn:
@@ -123,6 +124,7 @@ class Turn:
             request.vocabulary,
             request.capabilities_enabled,
             request.team_mode,
+            request.interview_mode,
         )
         self._citations: list[Citation] = []
         self._seen_chunk_ids: set[str] = set()
